@@ -1,0 +1,308 @@
+"""Rokae 机器人 ZMQ 服务器
+
+提供高性能的 ZMQ 通信接口，延迟远低于 Flask HTTP。
+使用 REQ/REP 模式进行请求-响应通信。
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import platform
+import threading
+import time
+from typing import Dict, List, Optional, Union
+
+import msgpack
+import numpy as np
+import zmq
+
+from .grippers.dahuan_gripper_server import DahuanGripperServer
+from .grippers.linkerhand_v10_server import LinkerhandV10Server
+from .rokae_server import RokaeServer
+
+logger = logging.getLogger(__name__)
+
+
+def get_ipc_address(port: int) -> str:
+    """根据操作系统生成正确的 IPC 地址
+    
+    Args:
+        port: 端口号
+    
+    Returns:
+        IPC 地址字符串
+    """
+    if platform.system() == "Windows":
+        # Windows 上使用命名管道格式
+        return f"ipc://rokae_server_{port}"
+    else:
+        # Unix/Linux 上使用文件系统路径
+        return f"ipc:///tmp/rokae_server_{port}"
+
+
+class RokaeZmqServer:
+    """Rokae 机器人 ZMQ 服务器
+    
+    提供高性能的 ZMQ 通信接口，延迟通常在 1-5ms（TCP）或 0.5-2ms（IPC）。
+    
+    Args:
+        rokae_server: RokaeServer 实例
+        gripper_server: 夹爪服务器实例
+        port: ZMQ 服务器端口，默认 5555
+        transport: 传输协议，"tcp" 或 "ipc"，默认 "tcp"
+        bind_address: 绑定地址，TCP 模式下为 "*"，IPC 模式下为文件路径
+    """
+    
+    def __init__(
+        self,
+        rokae_server: RokaeServer,
+        gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, None],
+        port: int = 5555,
+        transport: str = "tcp",
+        bind_address: Optional[str] = None,
+    ):
+        self.rokae_server = rokae_server
+        self.gripper_server = gripper_server
+        self.port = port
+        
+        # Windows 上 IPC 不支持，自动回退到 TCP
+        if transport == "ipc" and platform.system() == "Windows":
+            logger.warning(
+                f"IPC transport is not supported on Windows. "
+                f"Falling back to TCP on 127.0.0.1:{port}"
+            )
+            transport = "tcp"
+        
+        self.transport = transport
+        
+        # 设置绑定地址
+        if bind_address is None:
+            if transport == "tcp":
+                bind_address = "*"
+            else:  # ipc
+                bind_address = get_ipc_address(port)
+        self.bind_address = bind_address
+        
+        # ZMQ 上下文和套接字
+        self.context = None
+        self.socket = None
+        self.running = False
+        self.server_thread = None
+        
+        # 模式映射
+        self.mode_map = {
+            "cartesian_impedance": "cartesian_impedance",
+            "cartesian_position": "cartesian_position",
+            "joint_impedance": "joint_impedance",
+            "joint_position": "joint_position",
+        }
+    
+    def _handle_request(self, request_data: Dict) -> Dict:
+        """处理单个请求
+        
+        Args:
+            request_data: 请求数据字典，包含 "method" 和 "params"
+        
+        Returns:
+            响应数据字典，包含 "success" 和 "result" 或 "error"
+        """
+        try:
+            method = request_data.get("method")
+            params = request_data.get("params", {})
+            
+            if method == "start_realtime_loop":
+                rt_control_mode = params.get("rt_control_mode")
+                callback_mode = params.get("callback_mode")
+                
+                if rt_control_mode not in self.mode_map:
+                    return {
+                        "success": False,
+                        "error": f"Invalid rt_control_mode: {rt_control_mode}",
+                        "valid": list(self.mode_map.keys()),
+                    }
+                
+                # 导入 RtControllerMode
+                from .rokae_sdk.xCoreSDK_python import RtControllerMode
+                
+                mode_map: Dict[str, RtControllerMode] = {
+                    "cartesian_impedance": RtControllerMode.cartesianImpedance,
+                    "cartesian_position": RtControllerMode.cartesianPosition,
+                    "joint_impedance": RtControllerMode.jointImpedance,
+                    "joint_position": RtControllerMode.jointPosition,
+                }
+                
+                self.rokae_server.start_realtime_loop(
+                    mode_map[rt_control_mode], callback_mode
+                )
+                return {"success": True, "result": None}
+            
+            elif method == "stop_realtime_loop":
+                self.rokae_server.stop_realtime_loop()
+                return {"success": True, "result": None}
+            
+            elif method == "is_in_realtime_loop":
+                result = self.rokae_server.is_in_realtime_loop
+                return {"success": True, "result": result}
+            
+            elif method == "reset_position":
+                self.rokae_server.reset_position()
+                if self.gripper_server is not None:
+                    self.gripper_server.open()
+                return {"success": True, "result": None}
+            
+            elif method == "set_target_joint_pos":
+                joint_pos = np.array(params.get("joint_pos"))
+                self.rokae_server.set_target_joint_pos(joint_pos)
+                return {"success": True, "result": None}
+            
+            elif method == "set_target_cart_pos":
+                cart_pos = np.array(params.get("cart_pos"))
+                self.rokae_server.set_target_cart_pos(cart_pos)
+                return {"success": True, "result": None}
+            
+            elif method == "set_target_cart_vel":
+                cart_vel = np.array(params.get("cart_vel"))
+                self.rokae_server.set_target_cart_vel(cart_vel)
+                return {"success": True, "result": None}
+            
+            elif method == "open_gripper":
+                if self.gripper_server is not None:
+                    self.gripper_server.open()
+                return {"success": True, "result": None}
+            
+            elif method == "close_gripper":
+                if self.gripper_server is not None:
+                    self.gripper_server.close()
+                return {"success": True, "result": None}
+            
+            elif method == "get_state":
+                quantities = params.get("quantities", [])
+                if isinstance(quantities, str):
+                    quantities = quantities.split(",")
+                
+                quantity_map: Dict[str, List[float]] = {
+                    "joint_pos_cmd": self.rokae_server.joint_pos_cmd.tolist(),
+                    "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
+                    "gripper_pos": [
+                        0.0
+                        if self.gripper_server is None
+                        else self.gripper_server.binary_gripper_pose
+                    ],
+                }
+                
+                result: Dict[str, List[float]] = {}
+                for q in quantities:
+                    if q not in quantity_map:
+                        return {
+                            "success": False,
+                            "error": f"Invalid quantity '{q}'",
+                            "valid": list(quantity_map.keys()),
+                        }
+                    result[q] = quantity_map[q]
+                
+                return {"success": True, "result": result}
+            
+            else:
+                return {
+                    "success": False,
+                    "error": f"Unknown method: {method}",
+                }
+        
+        except Exception as e:
+            logger.error(f"Error handling request {request_data.get('method')}: {e}", exc_info=True)
+            return {
+                "success": False,
+                "error": str(e),
+            }
+    
+    def _server_loop(self):
+        """服务器主循环"""
+        self.context = zmq.Context()
+        self.socket = self.context.socket(zmq.REP)
+        
+        # 设置套接字选项以提高性能
+        self.socket.setsockopt(zmq.LINGER, 0)  # 立即关闭
+        self.socket.setsockopt(zmq.RCVTIMEO, 1000)  # 1秒接收超时
+        self.socket.setsockopt(zmq.SNDTIMEO, 1000)  # 1秒发送超时
+        
+        # 绑定地址
+        if self.transport == "tcp":
+            address = f"tcp://{self.bind_address}:{self.port}"
+        else:  # ipc
+            address = self.bind_address
+        
+        self.socket.bind(address)
+        logger.info(f"RokaeZmqServer listening on {address}")
+        
+        while self.running:
+            try:
+                # 接收请求
+                request_bytes = self.socket.recv()
+                
+                # 反序列化
+                request_data = msgpack.unpackb(request_bytes, raw=False)
+                
+                # 处理请求
+                response_data = self._handle_request(request_data)
+                
+                # 序列化响应
+                response_bytes = msgpack.packb(response_data, use_bin_type=True)
+                
+                # 发送响应
+                self.socket.send(response_bytes)
+            
+            except zmq.Again:
+                # 超时，继续循环
+                continue
+            except Exception as e:
+                logger.error(f"Error in server loop: {e}", exc_info=True)
+                # 发送错误响应
+                try:
+                    error_response = {
+                        "success": False,
+                        "error": str(e),
+                    }
+                    error_bytes = msgpack.packb(error_response, use_bin_type=True)
+                    self.socket.send(error_bytes)
+                except Exception:
+                    pass
+    
+    def start(self):
+        """启动 ZMQ 服务器（在后台线程中运行）"""
+        if self.running:
+            logger.warning("Server is already running")
+            return
+        
+        self.running = True
+        self.server_thread = threading.Thread(target=self._server_loop, daemon=True)
+        self.server_thread.start()
+        logger.info("RokaeZmqServer started")
+    
+    def stop(self):
+        """停止 ZMQ 服务器"""
+        if not self.running:
+            return
+        
+        self.running = False
+        
+        # 等待线程结束
+        if self.server_thread is not None:
+            self.server_thread.join(timeout=2.0)
+        
+        # 关闭套接字和上下文
+        if self.socket is not None:
+            self.socket.close()
+        if self.context is not None:
+            self.context.term()
+        
+        logger.info("RokaeZmqServer stopped")
+    
+    def __enter__(self):
+        """上下文管理器入口"""
+        self.start()
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """上下文管理器出口"""
+        self.stop()

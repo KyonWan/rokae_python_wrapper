@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import platform
 import time
 from dataclasses import dataclass
 from datetime import timedelta
@@ -712,31 +713,41 @@ def create_flask_app(
         Flask 应用实例
     """
     app = Flask(__name__)
+    # 禁用 Flask 的 JSON 编码器优化（使用更快的默认编码器）
+    app.config["JSONIFY_PRETTYPRINT_REGULAR"] = False
+    # 禁用自动排序（提高性能）
+    app.config["JSON_SORT_KEYS"] = False
+
+    # 禁用 werkzeug 的日志以减少开销
     log = logging.getLogger("werkzeug")
     log.setLevel(logging.ERROR)
-    
+    # 禁用 Flask 的请求日志
+    import logging as flask_logging
+
+    flask_logging.getLogger("werkzeug").disabled = True
+
     @app.route("/start_realtime_loop", methods=["POST"])
     def start_realtime_loop() -> Tuple[Dict, int]:
         """启动实时控制循环"""
         data = request.json
         logger.debug(f"收到启动请求: {data}")
-        
+
         if data is None:
             return jsonify({"error": "Invalid JSON"}), 400
-        
+
         if "rt_control_mode" not in data or "callback_mode" not in data:
             return (
                 jsonify({"error": "Missing 'rt_control_mode' or 'callback_mode'"}),
                 400,
             )
-        
+
         mode_map: Dict[str, RtControllerMode] = {
             "cartesian_impedance": RtControllerMode.cartesianImpedance,
             "cartesian_position": RtControllerMode.cartesianPosition,
             "joint_impedance": RtControllerMode.jointImpedance,
             "joint_position": RtControllerMode.jointPosition,
         }
-        
+
         if data["rt_control_mode"] not in mode_map:
             return (
                 jsonify({
@@ -745,7 +756,7 @@ def create_flask_app(
                 }),
                 400,
             )
-        
+
         try:
             rokae_server.start_realtime_loop(
                 mode_map[data["rt_control_mode"]], data["callback_mode"]
@@ -754,18 +765,18 @@ def create_flask_app(
         except Exception as e:
             logger.error(f"启动实时控制循环失败: {e}")
             return jsonify({"error": str(e)}), 500
-    
+
     @app.route("/stop_realtime_loop", methods=["POST"])
     def stop_realtime_loop() -> Tuple[Dict, int]:
         """停止实时控制循环"""
         rokae_server.stop_realtime_loop()
         return jsonify({"success": True}), 200
-    
+
     @app.route("/is_in_realtime_loop", methods=["GET"])
     def is_in_realtime_loop() -> Dict:
         """检查是否在实时控制循环中"""
         return jsonify({"is_in_realtime_loop": rokae_server.is_in_realtime_loop})
-    
+
     @app.route("/reset_position", methods=["POST"])
     def reset_position() -> Tuple[Dict, int]:
         """重置机器人位置"""
@@ -777,78 +788,78 @@ def create_flask_app(
         except Exception as e:
             logger.error(f"重置位置失败: {e}")
             return jsonify({"error": str(e)}), 500
-    
+
     @app.route("/set_target_joint_pos", methods=["POST"])
     def set_target_joint_pos() -> Tuple[Dict, int]:
         """设置目标关节位置"""
         data = request.json
         if data is None or "joint_pos" not in data:
             return jsonify({"error": "Missing 'joint_pos'"}), 400
-        
+
         try:
             rokae_server.set_target_joint_pos(np.array(data["joint_pos"]))
             return jsonify({"success": True}), 200
         except Exception as e:
             logger.error(f"设置关节位置失败: {e}")
             return jsonify({"error": str(e)}), 500
-    
+
     @app.route("/set_target_cart_pos", methods=["POST"])
     def set_target_cart_pos() -> Tuple[Dict, int]:
         """设置目标笛卡尔位置"""
         data = request.json
         if data is None or "cart_pos" not in data:
             return jsonify({"error": "Missing 'cart_pos'"}), 400
-        
+
         try:
             rokae_server.set_target_cart_pos(np.array(data["cart_pos"]))
             return jsonify({"success": True}), 200
         except Exception as e:
             logger.error(f"设置笛卡尔位置失败: {e}")
             return jsonify({"error": str(e)}), 500
-    
+
     @app.route("/set_target_cart_vel", methods=["POST"])
     def set_target_cart_vel() -> Tuple[Dict, int]:
         """设置目标笛卡尔速度"""
         data = request.json
         if data is None or "cart_vel" not in data:
             return jsonify({"error": "Missing 'cart_vel'"}), 400
-        
+
         try:
             rokae_server.set_target_cart_vel(np.array(data["cart_vel"]))
             return jsonify({"success": True}), 200
         except Exception as e:
             logger.error(f"设置笛卡尔速度失败: {e}")
             return jsonify({"error": str(e)}), 500
-    
+
     @app.route("/open_gripper", methods=["POST"])
     def open_gripper() -> Tuple[Dict, int]:
         """打开夹爪"""
         if gripper_server is not None:
             gripper_server.open()
         return jsonify({"success": True}), 200
-    
+
     @app.route("/close_gripper", methods=["POST"])
     def close_gripper() -> Tuple[Dict, int]:
         """关闭夹爪"""
         if gripper_server is not None:
             gripper_server.close()
         return jsonify({"success": True}), 200
-    
+
     @app.route("/get_state", methods=["GET"])
     def get_state() -> Tuple[Dict, int]:
         """获取机器人状态"""
         quantities = request.args.get("quantities")
         if quantities is None:
             return jsonify({"error": "Missing 'quantities'"}), 400
-        
+
         requested = quantities.split(",")
-        
+
         quantity_map: Dict[str, List[float]] = {
             "joint_pos_cmd": rokae_server.joint_pos_cmd.tolist(),
             "cart_pos_cmd": rokae_server.cart_pos_feedback.tolist(), # todo: 需要修改
             "gripper_pos": [0.0 if gripper_server is None else gripper_server.binary_gripper_pose],
         }
-        
+
         result: Dict[str, List[float]] = {}
         for q in requested:
             if q not in quantity_map:
@@ -860,9 +871,9 @@ def create_flask_app(
                     400,
                 )
             result[q] = quantity_map[q]
-        
+
         return jsonify(result), 200
-    
+
     return app
 
 
@@ -900,22 +911,40 @@ if __name__ == "__main__":
         choices=["linkerhand_v10", "dahuan_gripper", "none"],
         help="End effector type",
     )
-    
+    parser.add_argument(
+        "--zmq_port",
+        type=int,
+        default=None,
+        help="ZMQ server port (if specified, starts ZMQ server instead of Flask). Use 5555 for left arm, 5556 for right arm",
+    )
+    parser.add_argument(
+        "--zmq_transport",
+        type=str,
+        default="tcp",
+        choices=["tcp", "ipc"],
+        help="ZMQ transport protocol: 'tcp' for network, 'ipc' for local (faster)",
+    )
+    parser.add_argument(
+        "--use_both",
+        action="store_true",
+        help="Start both Flask and ZMQ servers",
+    )
+
     args = parser.parse_args()
-    
+
     # 根据端口判断左右手：5000=左臂，5001=右臂
     arm_side = ArmSide.LEFT if args.port == 5000 else ArmSide.RIGHT
-    
+
     logger.info(
         f"启动Rokae服务器: 机器人IP={args.robot_ip}, "
         f"主机IP={args.host_ip}, 端口={args.port}, "
         f"关节数={args.joint_num}, 手臂侧={arm_side.value}"
     )
-    
+
     rokae_server = RokaeServer(
         args.robot_ip, args.host_ip, args.joint_num, arm_side=arm_side
     )
-    
+
     if args.end_effector == "linkerhand_v10":
         gripper_server = LinkerhandV10Server(
             rokae_server.robot, rokae_server.ec, arm_side=arm_side.value
@@ -926,8 +955,46 @@ if __name__ == "__main__":
         gripper_server = None
     else:
         raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
-    
-    app = create_flask_app(rokae_server, gripper_server)
-    
-    logger.info(f"RokaeServer Flask running on http://127.0.0.1:{args.port}")
-    app.run(host="0.0.0.0", port=args.port, debug=False)
+
+    # 决定启动哪个服务器
+    use_zmq = args.zmq_port is not None
+    use_flask = not use_zmq or args.use_both
+
+    zmq_server = None
+    if use_zmq:
+        from .rokae_zmq_server import RokaeZmqServer
+
+        zmq_port = args.zmq_port
+        # Windows 上 IPC 不支持，自动回退到 TCP
+        zmq_transport = args.zmq_transport
+        if zmq_transport == "ipc" and platform.system() == "Windows":
+            logger.warning(f"IPC transport is not supported on Windows. " f"Using TCP on 127.0.0.1:{zmq_port} instead.")
+            zmq_transport = "tcp"
+
+        zmq_server = RokaeZmqServer(
+            rokae_server=rokae_server,
+            gripper_server=gripper_server,
+            port=zmq_port,
+            transport=zmq_transport,
+        )
+        zmq_server.start()
+        if zmq_transport == "tcp":
+            logger.info(f"RokaeZmqServer running on tcp://127.0.0.1:{zmq_port}")
+        else:  # ipc (Unix/Linux only)
+            logger.info(f"RokaeZmqServer running on ipc:///tmp/rokae_server_{zmq_port}")
+
+    if use_flask:
+        app = create_flask_app(rokae_server, gripper_server)
+        logger.info(f"RokaeServer Flask running on http://127.0.0.1:{args.port}")
+        # 启用多线程模式以提高性能，减少延迟
+        # threaded=True 允许同时处理多个请求，这对于实时控制很重要
+        app.run(host="0.0.0.0", port=args.port, debug=False, threaded=True)
+    else:
+        # 只运行 ZMQ 服务器，保持主线程运行
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            logger.info("Shutting down...")
+            if zmq_server is not None:
+                zmq_server.stop()

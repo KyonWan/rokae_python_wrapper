@@ -18,6 +18,13 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.10",
 ]
+dependencies = [
+    "numpy",
+    "requests",
+    "flask",
+    "pyzmq",
+    "msgpack",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

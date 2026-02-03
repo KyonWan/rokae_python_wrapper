@@ -47,6 +47,7 @@ develop-eggs/
 MANIFEST
 lib/
 lib64/
+*.dll
 
 # PyInstaller
 *.manifest

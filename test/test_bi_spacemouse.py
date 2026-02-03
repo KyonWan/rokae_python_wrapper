@@ -23,10 +23,10 @@ if project_root not in sys.path:
 try:
     import pyspacemouse
     import numpy as np
-    from lerobot_teleoperator_rokae.lerobot_teleoperator_rokae.devices.bi_spacemouse.config_bi_spacemouse import BiSpacemouseConfig
-    from lerobot_teleoperator_rokae.lerobot_teleoperator_rokae.devices.bi_spacemouse.bi_spacemouse import BiSpacemouse
-    from lerobot_teleoperator_rokae.lerobot_teleoperator_rokae.devices.spacemouse.spacemouse import Spacemouse
-    from lerobot_teleoperator_rokae.lerobot_teleoperator_rokae.devices.spacemouse.config_spacemouse import SpacemouseConfig
+    from lerobot_teleoperator_rokae.devices.bi_spacemouse.config_bi_spacemouse import BiSpacemouseConfig
+    from lerobot_teleoperator_rokae.devices.bi_spacemouse.bi_spacemouse import BiSpacemouse
+    from lerobot_teleoperator_rokae.devices.spacemouse.spacemouse import Spacemouse
+    from lerobot_teleoperator_rokae.devices.spacemouse.config_spacemouse import SpacemouseConfig
 except ImportError as e:
     print(f"导入错误: {e}")
     print("\n请确保:")

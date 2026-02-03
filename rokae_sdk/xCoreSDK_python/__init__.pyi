@@ -2,16 +2,17 @@
 xCoreSDK, python version based on c++ sdk
 """
 from __future__ import annotations
+import collections.abc
 import datetime
-import pybind11_stubgen.typing_ext
 import typing
 from . import EventInfoKey
 from . import RtSupportedFields
 from . import model
 from . import motioncontrolRT
+from . import planner
 from . import servo
 from . import utility
-__all__ = ['AvoidSingularityMethod', 'BaseCobot', 'BaseRobot', 'CartesianPosition', 'CartesianPositionOffset', 'CartesianPositionOffsetType', 'Cobot_5', 'Cobot_6', 'Cobot_7', 'CoordinateType', 'DragParameterSpace', 'DragParameterType', 'Event', 'EventInfoKey', 'Finishable', 'Frame', 'FrameCalibrationResult', 'FrameType', 'Idle', 'IndustrialRobot_3', 'IndustrialRobot_4', 'IndustrialRobot_6', 'Info', 'JogOptSpace', 'JointPosition', 'KeyPadState', 'Load', 'LogInfo', 'LogInfoLevel', 'MotionControlMode', 'MoveAbsJCommand', 'MoveCCommand', 'MoveCFCommand', 'MoveCFCommandRotType', 'MoveJCommand', 'MoveLCommand', 'MoveSPCommand', 'MoveWaitCommand', 'NrtCommand', 'NrtCommandMode', 'NrtRLTask', 'OperateMode', 'OperationState', 'PCB3Robot', 'PCB4Robot', 'PowerState', 'PyErrorCode', 'PyForceControl5', 'PyForceControl6', 'PyForceControl7', 'PyString', 'PyTypeBool', 'PyTypeDouble', 'PyTypeFloat', 'PyTypeInt', 'PyTypeUInt64', 'PyTypeUInt8', 'PyTypeVectorArrayDouble2', 'PyTypeVectorBool', 'PyTypeVectorDouble', 'PyTypeVectorFloat', 'PyTypeVectorInt', 'RLProjectInfo', 'Robot_T_Collaborative_5', 'Robot_T_Collaborative_6', 'Robot_T_Collaborative_7', 'Robot_T_Industrial_3', 'Robot_T_Industrial_4', 'Robot_T_Industrial_6', 'RtCommandMode', 'RtControllerMode', 'RtSupportedFields', 'StandardRobot', 'StopLevel', 'Toolset', 'Torque', 'WorkToolInfo', 'WorkType', 'automatic', 'base', 'baseFrame', 'baseParallelMode', 'cartesianImpedance', 'cartesianPosition', 'cartesianSpace', 'collaborative', 'constPose', 'createErrorCode', 'demo', 'drag', 'dynamicIdentify', 'endInRef', 'error', 'estop', 'fixedAxis', 'flange', 'flangeInBase', 'freely', 'frictionIdentify', 'gstop', 'idle', 'industrial', 'info', 'jog', 'jogging', 'jointImpedance', 'jointPosition', 'jointSpace', 'jointWay', 'loadIdentify', 'lockAxis4', 'manual', 'message', 'model', 'motioncontrolRT', 'moveExecution', 'moving', 'none', 'off', 'offs', 'on', 'path', 'rail', 'relTool', 'reserve', 'rlExecution', 'rlProgram', 'rotAxis', 'rotationOnly', 'rtControlling', 'safety', 'servo', 'singularityAvoidMode', 'stop0', 'stop1', 'stop2', 'suppleStop', 'supply12v', 'supply24v', 'tool', 'toolFrame', 'torque', 'translationOnly', 'unknown', 'utility', 'warning', 'wobj', 'wobjFrame', 'world', 'wrist', 'xMateCr5Robot', 'xMateErProRobot', 'xMateRobot', 'xPanelOptVout']
+__all__: list[str] = ['AvoidSingularityMethod', 'BaseCobot', 'BaseRobot', 'CartesianPosition', 'CartesianPositionOffset', 'CartesianPositionOffsetType', 'Cobot_5', 'Cobot_6', 'Cobot_7', 'CoordinateType', 'DragParameterSpace', 'DragParameterType', 'Event', 'EventInfoKey', 'Finishable', 'Frame', 'FrameCalibrationResult', 'FrameType', 'Idle', 'IndustrialRobot_3', 'IndustrialRobot_4', 'IndustrialRobot_6', 'Info', 'JogOptSpace', 'JointPosition', 'KeyPadState', 'Load', 'LogInfo', 'LogInfoLevel', 'MotionControlMode', 'MoveAbsJCommand', 'MoveCCommand', 'MoveCFCommand', 'MoveCFCommandRotType', 'MoveJCommand', 'MoveLCommand', 'MoveSPCommand', 'MoveWaitCommand', 'NrtCommand', 'NrtCommandMode', 'NrtRLTask', 'OperateMode', 'OperationState', 'PCB3Robot', 'PCB4Robot', 'PowerState', 'PyErrorCode', 'PyForceControl5', 'PyForceControl6', 'PyForceControl7', 'PyString', 'PyTypeBool', 'PyTypeDouble', 'PyTypeFloat', 'PyTypeInt', 'PyTypeUInt64', 'PyTypeUInt8', 'PyTypeVectorArrayDouble2', 'PyTypeVectorBool', 'PyTypeVectorDouble', 'PyTypeVectorFloat', 'PyTypeVectorInt', 'RLProjectInfo', 'Robot_T_Collaborative_5', 'Robot_T_Collaborative_6', 'Robot_T_Collaborative_7', 'Robot_T_Industrial_3', 'Robot_T_Industrial_4', 'Robot_T_Industrial_6', 'RtCommandMode', 'RtControllerMode', 'RtSupportedFields', 'StandardRobot', 'StopLevel', 'Toolset', 'Torque', 'WorkToolInfo', 'WorkType', 'automatic', 'base', 'baseFrame', 'baseParallelMode', 'cartesianImpedance', 'cartesianPosition', 'cartesianSpace', 'collaborative', 'constPose', 'createErrorCode', 'demo', 'drag', 'dynamicIdentify', 'endInRef', 'error', 'estop', 'fixedAxis', 'flange', 'flangeInBase', 'freely', 'frictionIdentify', 'gstop', 'idle', 'industrial', 'info', 'jog', 'jogging', 'jointImpedance', 'jointPosition', 'jointSpace', 'jointWay', 'loadIdentify', 'lockAxis4', 'manual', 'message', 'model', 'motioncontrolRT', 'moveExecution', 'moving', 'none', 'off', 'offs', 'on', 'path', 'planner', 'rail', 'relTool', 'reserve', 'rlExecution', 'rlProgram', 'rotAxis', 'rotationOnly', 'rtControlling', 'safety', 'servo', 'singularityAvoidMode', 'stop0', 'stop1', 'stop2', 'suppleStop', 'supply12v', 'supply24v', 'tool', 'toolFrame', 'torque', 'translationOnly', 'unknown', 'utility', 'warning', 'wobj', 'wobjFrame', 'world', 'wrist', 'xMateCr5Robot', 'xMateErProRobot', 'xMateRobot', 'xPanelOptVout']
 class AvoidSingularityMethod:
     """
     奇异规避方式
@@ -36,7 +37,7 @@ class AvoidSingularityMethod:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -44,7 +45,7 @@ class AvoidSingularityMethod:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -55,7 +56,7 @@ class AvoidSingularityMethod:
     def value(self) -> int:
         ...
 class BaseCobot(BaseRobot):
-    def XPRS485SendData(self, send_byte: int, rev_byte: int, send_data: list[int], rev_data: PyTypeVectorInt, ec: dict) -> None:
+    def XPRS485SendData(self, send_byte: typing.SupportsInt, rev_byte: typing.SupportsInt, send_data: collections.abc.Sequence[typing.SupportsInt], rev_data: PyTypeVectorInt, ec: dict) -> None:
         """
         通过xPanel末端直接传输RTU协议裸数据
         
@@ -66,7 +67,7 @@ class BaseCobot(BaseRobot):
              opt (list[uint8_t]):接收字节数据
              ec (dict): 错误码
         """
-    def XPRWModbusRTUCoil(self, slave_addr: int, fun_cmd: int, coil_addr: int, num: int, data_array: PyTypeVectorBool, if_crc_reverse: bool, ec: dict) -> None:
+    def XPRWModbusRTUCoil(self, slave_addr: typing.SupportsInt, fun_cmd: typing.SupportsInt, coil_addr: typing.SupportsInt, num: typing.SupportsInt, data_array: PyTypeVectorBool, if_crc_reverse: bool, ec: dict) -> None:
         """
         通过xPanel末端读写modbus线圈或离散输入
         
@@ -79,7 +80,7 @@ class BaseCobot(BaseRobot):
              opt (bool): 是否改变CRC校验高低位, true - 改变 | false - 不改变
              ec (dict): 错误码
         """
-    def XPRWModbusRTUReg(self, slave_addr: int, fun_cmd: int, reg_addr: int, data_type: str, num: int, data_array: PyTypeVectorInt, if_crc_reverse: bool, ec: dict) -> None:
+    def XPRWModbusRTUReg(self, slave_addr: typing.SupportsInt, fun_cmd: typing.SupportsInt, reg_addr: typing.SupportsInt, data_type: str, num: typing.SupportsInt, data_array: PyTypeVectorInt, if_crc_reverse: bool, ec: dict) -> None:
         """
         通过xPanel末端读写modbus寄存器
         
@@ -114,7 +115,7 @@ class BaseCobot(BaseRobot):
         Args:
              ec (dict): 错误码
         """
-    def enableDrag(self, space: int, type: int, ec: dict, enable_drag_button: bool) -> None:
+    def enableDrag(self, space: typing.SupportsInt, type: typing.SupportsInt, ec: dict, enable_drag_button: bool) -> None:
         """
         打开拖动
         
@@ -153,7 +154,7 @@ class BaseCobot(BaseRobot):
              ec (dict): 错误码。若路径不存在,错误码不会被置位
              removeAll (bool, optional): 是否删除所有路径, 默认为否
         """
-    def replayPath(self, name: str, rate: float, ec: dict) -> None:
+    def replayPath(self, name: str, rate: typing.SupportsFloat, ec: dict) -> None:
         """
         运动指令-路径回放
         
@@ -173,7 +174,7 @@ class BaseCobot(BaseRobot):
              ec (dict): 错误码
              saveAs (str, optional): 重命名。如果已录制好一条路径但没有保存,则用该名字保存路径。如果没有未保存的路径,则将已保存的名为"name"的路径重命名为"saveAs"
         """
-    def setRtNetworkTolerance(self, percent: int, ec: dict) -> None:
+    def setRtNetworkTolerance(self, percent: typing.SupportsInt, ec: dict) -> None:
         """
         设置发送实时运动指令网络延迟阈值,即RobotAssist - RCI设置界面中的”包丢失阈值“。
         
@@ -184,7 +185,7 @@ class BaseCobot(BaseRobot):
              percent (int): 允许的范围0 - 100
              ec (dict): 错误码
         """
-    def setxPanelRS485(self, opt: int, if_rs485: bool, ec: dict) -> None:
+    def setxPanelRS485(self, opt: typing.SupportsInt, if_rs485: bool, ec: dict) -> None:
         """
         设置xPanel对外供电模式和485通信。注:仅部分机型支持xPanel功能
         
@@ -193,7 +194,7 @@ class BaseCobot(BaseRobot):
              opt (bool): 485通信, true - 打开 | false - 关闭
              ec (dict): 错误码
         """
-    def setxPanelVout(self, opt: int, ec: dict) -> None:
+    def setxPanelVout(self, opt: typing.SupportsInt, ec: dict) -> None:
         """
         设置xPanel对外供电模式。注:仅部分机型支持xPanel功能,不支持的机型会返回错误码
         
@@ -201,7 +202,7 @@ class BaseCobot(BaseRobot):
              opt (int): 模式. 0: 关闭; 1:保持; 2:12V; 3:24V
              ec (dict): 错误码
         """
-    def startRecordPath(self, duration: int, ec: dict) -> None:
+    def startRecordPath(self, duration: typing.SupportsInt, ec: dict) -> None:
         """
         开始录制路径
         
@@ -225,7 +226,7 @@ class BaseRobot:
         Returns:
              str: 版本号。
         """
-    def adjustAcceleration(self, acc: float, jerk: float, ec: dict) -> None:
+    def adjustAcceleration(self, acc: typing.SupportsFloat, jerk: typing.SupportsFloat, ec: dict) -> None:
         """
         调节运动加/减速度和加加速度。
         
@@ -237,7 +238,7 @@ class BaseRobot:
              jerk (double): 系统预设的加加速度的百分比,范围[0.1, 2]。超出范围将自动调整为上限或下限值。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def adjustSpeedOnline(self, scale: float, ec: dict) -> None:
+    def adjustSpeedOnline(self, scale: typing.SupportsFloat, ec: dict) -> None:
         """
         动态调整机器人运动速率。
         
@@ -249,7 +250,7 @@ class BaseRobot:
              scale (double): 运动指令的速度的比例,范围 0.01 - 1。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def baseFrame(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def baseFrame(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         读取基坐标系, 相对于世界坐标系。
                             
@@ -271,7 +272,7 @@ class BaseRobot:
              CartesianPosition: 当前笛卡尔位置。
         """
     @typing.overload
-    def checkPath(self, start: CartesianPosition, start_joint: list[float], target: CartesianPosition, ec: dict) -> list[float]:
+    def checkPath(self, start: CartesianPosition, start_joint: collections.abc.Sequence[typing.SupportsFloat], target: CartesianPosition, ec: dict) -> list[float]:
         """
         检验笛卡尔轨迹是否可达，直线轨迹。支持导轨，返回的目标轴角为轴数+外部轴数
         
@@ -285,7 +286,7 @@ class BaseRobot:
              list[double]: 计算出的目标轴角，仅当无错误码时有效 
         """
     @typing.overload
-    def checkPath(self, start_joint: list[float], points: list[CartesianPosition], target_joint_calculated: list, ec: dict) -> int:
+    def checkPath(self, start_joint: collections.abc.Sequence[typing.SupportsFloat], points: collections.abc.Sequence[CartesianPosition], target_joint_calculated: list, ec: dict) -> int:
         """
         校验多个直线轨迹
         
@@ -299,7 +300,7 @@ class BaseRobot:
              int: 若校验失败，返回points中出错目标点的下标。其它情况返回0 
         """
     @typing.overload
-    def checkPath(self, start: CartesianPosition, start_joint: list[float], aux: CartesianPosition, target: CartesianPosition, ec: dict, angle: float = 0.0, rot_type: MoveCFCommandRotType = ...) -> list[float]:
+    def checkPath(self, start: CartesianPosition, start_joint: collections.abc.Sequence[typing.SupportsFloat], aux: CartesianPosition, target: CartesianPosition, ec: dict, angle: typing.SupportsFloat = 0.0, rot_type: MoveCFCommandRotType = ...) -> list[float]:
         """
         检验笛卡尔轨迹是否可达，包括圆弧，全圆。支持导轨，返回的目标轴角为轴数+外部轴数
         
@@ -345,25 +346,22 @@ class BaseRobot:
             Ethercat类。
         """
     @typing.overload
-    def executeCommand(self, cmds: list[MoveAbsJCommand], ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveAbsJCommand], ec: dict) -> None:
         ...
     @typing.overload
-    def executeCommand(self, cmds: list[MoveLCommand], ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveLCommand], ec: dict) -> None:
         ...
     @typing.overload
-    def executeCommand(self, cmds: list[MoveJCommand], ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveJCommand], ec: dict) -> None:
         ...
     @typing.overload
-    def executeCommand(self, cmds: list[MoveCCommand], ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveCCommand], ec: dict) -> None:
         ...
     @typing.overload
-    def executeCommand(self, cmds: list[MoveCFCommand], ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveCFCommand], ec: dict) -> None:
         ...
     @typing.overload
-    def executeCommand(self, cmds: list[MoveSPCommand], ec: dict) -> None:
-        ...
-    @typing.overload
-    def executeCommand(self, cmds: ..., ec: dict) -> None:
+    def executeCommand(self, cmds: collections.abc.Sequence[MoveSPCommand], ec: dict) -> None:
         ...
     @typing.overload
     def executeCommand(self, cmds: ..., ec: dict) -> None:
@@ -380,7 +378,10 @@ class BaseRobot:
     @typing.overload
     def executeCommand(self, cmds: ..., ec: dict) -> None:
         ...
-    def getAI(self, board: int, port: int, ec: dict) -> float:
+    @typing.overload
+    def executeCommand(self, cmds: ..., ec: dict) -> None:
+        ...
+    def getAI(self, board: typing.SupportsInt, port: typing.SupportsInt, ec: dict) -> float:
         """
         查询数字量输入信号值。
         
@@ -401,7 +402,7 @@ class BaseRobot:
              jerk (PyTypeDouble): 返回系统预设的加加速度的百分比。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def getDI(self, board: int, port: int, ec: dict) -> bool:
+    def getDI(self, board: typing.SupportsInt, port: typing.SupportsInt, ec: dict) -> bool:
         """
         查询数字量输入信号值。
         
@@ -413,7 +414,7 @@ class BaseRobot:
         Returns:
              bool: true-开 | false-关。
         """
-    def getDO(self, board: int, port: int, ec: dict) -> bool:
+    def getDO(self, board: typing.SupportsInt, port: typing.SupportsInt, ec: dict) -> bool:
         """
         查询数字量输出信号值。
         
@@ -495,7 +496,7 @@ class BaseRobot:
     def getStateData(self, fieldName: str, data: PyTypeDouble) -> int:
         ...
     @typing.overload
-    def getStateData(self, fieldName: str, data: PyTypeVectorDouble, size: int) -> int:
+    def getStateData(self, fieldName: str, data: PyTypeVectorDouble, size: typing.SupportsInt) -> int:
         ...
     @typing.overload
     def getStateData(self, fieldName: str, data: PyTypeVectorBool) -> int:
@@ -520,7 +521,7 @@ class BaseRobot:
         Returns:
              List[float]: 长度: $\\mathbb{R}^{DoF+ExJnt \\times 1}$
         """
-    def loadProject(self, name: str, tasks: list[str], ec: dict) -> None:
+    def loadProject(self, name: str, tasks: collections.abc.Sequence[str], ec: dict) -> None:
         """
         加载工程。
         
@@ -530,22 +531,22 @@ class BaseRobot:
              ec (dict): 错误码。
         """
     @typing.overload
-    def moveAppend(self, cmds: list[MoveAbsJCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveAbsJCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
-    def moveAppend(self, cmds: list[MoveLCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveLCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
-    def moveAppend(self, cmds: list[MoveJCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveJCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
-    def moveAppend(self, cmds: list[MoveCCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveCCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
-    def moveAppend(self, cmds: list[MoveCFCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveCFCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
-    def moveAppend(self, cmds: list[MoveSPCommand], cmdID: PyString, ec: dict) -> None:
+    def moveAppend(self, cmds: collections.abc.Sequence[MoveSPCommand], cmdID: PyString, ec: dict) -> None:
         ...
     @typing.overload
     def moveAppend(self, cmd: MoveAbsJCommand, cmdID: PyString, ec: dict) -> None:
@@ -616,7 +617,7 @@ class BaseRobot:
         Args:
              ec (dict): 错误码。
         """
-    def posture(self, ct: CoordinateType, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def posture(self, ct: CoordinateType, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取机器人法兰或末端的当前位姿 \\f$^{O}T_{F}~[m][rad]\\f$。
                             
@@ -657,7 +658,7 @@ class BaseRobot:
         Returns:
              list[RLProjectInfo]: 工程信息列表,若没有创建工程则返回空列表。
         """
-    def queryControllerLog(self, count: int, level: set[LogInfoLevel], ec: dict) -> list[LogInfo]:
+    def queryControllerLog(self, count: typing.SupportsInt, level: collections.abc.Set[LogInfoLevel], ec: dict) -> list[LogInfo]:
         """
         查询控制器最新的日志。
         
@@ -681,24 +682,24 @@ class BaseRobot:
              dict: 事件信息。
         """
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeBool, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeBool, ec: dict) -> None:
         ...
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeInt, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeInt, ec: dict) -> None:
         ...
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeFloat, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeFloat, ec: dict) -> None:
         ...
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeVectorBool, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeVectorBool, ec: dict) -> None:
         ...
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeVectorInt, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeVectorInt, ec: dict) -> None:
         ...
     @typing.overload
-    def readRegister(self, name: str, index: int, value: PyTypeVectorFloat, ec: dict) -> None:
+    def readRegister(self, name: str, index: typing.SupportsInt, value: PyTypeVectorFloat, ec: dict) -> None:
         ...
-    def recoverState(self, item: int, ec: dict) -> None:
+    def recoverState(self, item: typing.SupportsInt, ec: dict) -> None:
         """
         根据选项恢复机器人状态。
         
@@ -722,7 +723,7 @@ class BaseRobot:
         Args:
              ec (dict): 错误码。
         """
-    def setAO(self, board: int, port: int, value: float, ec: dict) -> None:
+    def setAO(self, board: typing.SupportsInt, port: typing.SupportsInt, value: typing.SupportsFloat, ec: dict) -> None:
         """
         设置模拟量输出信号。
         
@@ -740,7 +741,7 @@ class BaseRobot:
              frame (Frame): 坐标系,默认使用自定义安装方式。
              ec (dict): 错误码输出。
         """
-    def setDI(self, board: int, port: int, state: bool, ec: dict) -> None:
+    def setDI(self, board: typing.SupportsInt, port: typing.SupportsInt, state: bool, ec: dict) -> None:
         """
         设置数字量输入信号值。
         
@@ -750,7 +751,7 @@ class BaseRobot:
              state (bool): true-开 | false-关。
              ec (dict): 错误码输出。
         """
-    def setDO(self, board: int, port: int, state: bool, ec: dict) -> None:
+    def setDO(self, board: typing.SupportsInt, port: typing.SupportsInt, state: bool, ec: dict) -> None:
         """
         设置数字量输出信号值。
         
@@ -773,7 +774,7 @@ class BaseRobot:
              forced (bool): 是否强制使用轴配置数据。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def setDefaultSpeed(self, speed: float, ec: dict) -> None:
+    def setDefaultSpeed(self, speed: typing.SupportsFloat, ec: dict) -> None:
         """
         设定默认运动速度，单位mm/s, 初始值为100
         
@@ -791,7 +792,7 @@ class BaseRobot:
              speed (int): 末端线速度。该接口不对参数进行范围限制。末端线速度的实际有效范围分别是(0, 4000](协作), (0, 7000](工业)。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def setDefaultZone(self, zone: int, ec: dict) -> None:
+    def setDefaultZone(self, zone: typing.SupportsInt, ec: dict) -> None:
         """
         设定默认转弯区, 单位:mm。初始值为为0 (fine, 无转弯区)
         
@@ -807,7 +808,7 @@ class BaseRobot:
              zone (int): 转弯区半径大小。该接口不对参数进行范围限制。转弯区半径大小实际有效范围是[0, 200]。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def setEventWatcher(self, eventType: Event, callback: typing.Callable[[dict], None], ec: dict) -> None:
+    def setEventWatcher(self, eventType: Event, callback: collections.abc.Callable[[dict], None], ec: dict) -> None:
         """
         设置接收事件的回调函数。
         
@@ -818,7 +819,7 @@ class BaseRobot:
                   2) Event::safety则每次独立线程回调, 没有执行时间的限制。
              ec (dict): 错误码。若操作失败,错误码将被设置为相应的错误信息。
         """
-    def setMaxCacheSize(self, number: int, ec: dict) -> None:
+    def setMaxCacheSize(self, number: typing.SupportsInt, ec: dict) -> None:
         """
         设置最大缓存指令个数。
         
@@ -866,7 +867,7 @@ class BaseRobot:
              on (bool): true-上电 | false-下电。
              ec (dict): 错误码输出。
         """
-    def setProjectRunningOpt(self, rate: float, loop: bool, ec: dict) -> None:
+    def setProjectRunningOpt(self, rate: typing.SupportsFloat, loop: bool, ec: dict) -> None:
         """
         更改工程的运行速度和循环模式。
         
@@ -876,7 +877,7 @@ class BaseRobot:
              ec (dict): 错误码。
         """
     @typing.overload
-    def setRailParameter(self, name: str, value: list[float], ec: dict) -> None:
+    def setRailParameter(self, name: str, value: collections.abc.Sequence[typing.SupportsFloat], ec: dict) -> None:
         """
         设置导轨参数
         
@@ -886,7 +887,7 @@ class BaseRobot:
              ec (dict): 错误码 
         """
     @typing.overload
-    def setRailParameter(self, name: str, value: float, ec: dict) -> None:
+    def setRailParameter(self, name: str, value: typing.SupportsFloat, ec: dict) -> None:
         """
         设置导轨参数
         
@@ -896,7 +897,7 @@ class BaseRobot:
              ec (dict): 错误码 
         """
     @typing.overload
-    def setRailParameter(self, name: str, value: int, ec: dict) -> None:
+    def setRailParameter(self, name: str, value: typing.SupportsInt, ec: dict) -> None:
         """
         设置导轨参数
         
@@ -975,7 +976,7 @@ class BaseRobot:
         Returns:
              Toolset: 设置后的工具工件组信息。当发生错误设置失败时,返回Toolset类型初始化默认值0。
         """
-    def startJog(self, space: JogOptSpace, rate: float, step: float, index: int, direction: bool, ec: dict) -> None:
+    def startJog(self, space: JogOptSpace, rate: typing.SupportsFloat, step: typing.SupportsFloat, index: typing.SupportsInt, direction: bool, ec: dict) -> None:
         """
         开始jog机器人,需要切换到手动操作模式。
         
@@ -1068,22 +1069,22 @@ class BaseRobot:
              list: 工件信息列表,若未加载任何工程或没有创建工件,则返回空vector。
         """
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: bool, ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: bool, ec: dict) -> None:
         ...
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: int, ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: typing.SupportsInt, ec: dict) -> None:
         ...
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: float, ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: typing.SupportsFloat, ec: dict) -> None:
         ...
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: list[bool], ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: collections.abc.Sequence[bool], ec: dict) -> None:
         ...
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: list[int], ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: collections.abc.Sequence[typing.SupportsInt], ec: dict) -> None:
         ...
     @typing.overload
-    def writeRegister(self, name: str, index: int, value: list[float], ec: dict) -> None:
+    def writeRegister(self, name: str, index: typing.SupportsInt, value: collections.abc.Sequence[typing.SupportsFloat], ec: dict) -> None:
         ...
 class CartesianPosition(Frame, Finishable):
     """
@@ -1093,13 +1094,13 @@ class CartesianPosition(Frame, Finishable):
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], arg1: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def __init__(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], arg1: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> None:
+    def __init__(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def __init__(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         ...
     @typing.overload
     def __init__(self, arg0: ...) -> None:
@@ -1110,7 +1111,7 @@ class CartesianPosition(Frame, Finishable):
         轴配置数据，长度为8：[cf1, cf2, cf3, cf4, cf5, cf6, cf7, cfx]
         """
     @confData.setter
-    def confData(self, arg0: list[int]) -> None:
+    def confData(self, arg0: collections.abc.Sequence[typing.SupportsInt]) -> None:
         ...
     @property
     def elbow(self) -> float:
@@ -1118,7 +1119,7 @@ class CartesianPosition(Frame, Finishable):
         臂角, 适用于7轴机器人, 单位：弧度
         """
     @elbow.setter
-    def elbow(self, arg0: float) -> None:
+    def elbow(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def external(self) -> list[float]:
@@ -1126,7 +1127,7 @@ class CartesianPosition(Frame, Finishable):
         外部关节数值 单位:弧度|米。导轨单位米
         """
     @external.setter
-    def external(self, arg0: list[float]) -> None:
+    def external(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
     @property
     def hasElbow(self) -> bool:
@@ -1194,7 +1195,7 @@ class CartesianPositionOffsetType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1202,7 +1203,7 @@ class CartesianPositionOffsetType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1222,7 +1223,7 @@ class Cobot_5(Robot_T_Collaborative_5, BaseCobot):
     @typing.overload
     def __init__(self, remoteIP: str, localIP: str = '') -> None:
         ...
-    def calibrateForceSensor(self, all_axes: bool, axis_index: int, ec: dict) -> None:
+    def calibrateForceSensor(self, all_axes: bool, axis_index: typing.SupportsInt, ec: dict) -> None:
         """
         力传感器标定。
         
@@ -1235,7 +1236,7 @@ class Cobot_5(Robot_T_Collaborative_5, BaseCobot):
              axis_index (int): 轴下标, 范围[0, DoF), 仅当单轴标定时生效
              ec (dict): 错误码
         """
-    def enableCollisionDetection(self, sensitivity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], behaviour: StopLevel, fallback_compliance: float, ec: dict) -> None:
+    def enableCollisionDetection(self, sensitivity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], behaviour: StopLevel, fallback_compliance: typing.SupportsFloat, ec: dict) -> None:
         """
         设置碰撞检测相关参数, 打开碰撞检测功能。
         
@@ -1286,7 +1287,7 @@ class Cobot_6(Robot_T_Collaborative_6, BaseCobot):
     @typing.overload
     def __init__(self, remoteIP: str, localIP: str = '') -> None:
         ...
-    def calibrateForceSensor(self, all_axes: bool, axis_index: int, ec: dict) -> None:
+    def calibrateForceSensor(self, all_axes: bool, axis_index: typing.SupportsInt, ec: dict) -> None:
         """
         力传感器标定。
         
@@ -1299,7 +1300,7 @@ class Cobot_6(Robot_T_Collaborative_6, BaseCobot):
              axis_index (int): 轴下标, 范围[0, DoF), 仅当单轴标定时生效
              ec (dict): 错误码
         """
-    def enableCollisionDetection(self, sensitivity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], behaviour: StopLevel, fallback_compliance: float, ec: dict) -> None:
+    def enableCollisionDetection(self, sensitivity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], behaviour: StopLevel, fallback_compliance: typing.SupportsFloat, ec: dict) -> None:
         """
         设置碰撞检测相关参数, 打开碰撞检测功能。
         
@@ -1350,7 +1351,7 @@ class Cobot_7(Robot_T_Collaborative_7, BaseCobot):
     @typing.overload
     def __init__(self, remoteIP: str, localIP: str = '') -> None:
         ...
-    def calibrateForceSensor(self, all_axes: bool, axis_index: int, ec: dict) -> None:
+    def calibrateForceSensor(self, all_axes: bool, axis_index: typing.SupportsInt, ec: dict) -> None:
         """
         力传感器标定。
         
@@ -1363,7 +1364,7 @@ class Cobot_7(Robot_T_Collaborative_7, BaseCobot):
              axis_index (int): 轴下标, 范围[0, DoF), 仅当单轴标定时生效
              ec (dict): 错误码
         """
-    def enableCollisionDetection(self, sensitivity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], behaviour: StopLevel, fallback_compliance: float, ec: dict) -> None:
+    def enableCollisionDetection(self, sensitivity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], behaviour: StopLevel, fallback_compliance: typing.SupportsFloat, ec: dict) -> None:
         """
         设置碰撞检测相关参数, 打开碰撞检测功能。
         
@@ -1425,7 +1426,7 @@ class CoordinateType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1433,7 +1434,7 @@ class CoordinateType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1464,7 +1465,7 @@ class DragParameterSpace:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1472,7 +1473,7 @@ class DragParameterSpace:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1506,7 +1507,7 @@ class DragParameterType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1514,7 +1515,7 @@ class DragParameterType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1548,7 +1549,7 @@ class Event:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1556,7 +1557,7 @@ class Event:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1595,7 +1596,7 @@ class Frame:
         默认构造函数
         """
     @typing.overload
-    def __init__(self, trans: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], rpy: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def __init__(self, trans: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], rpy: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         """
         初始化trans & rpy
         
@@ -1604,7 +1605,7 @@ class Frame:
              rpy (array[3]): 欧拉角XYZ
         """
     @typing.overload
-    def __init__(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> None:
+    def __init__(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> None:
         """
         初始化trans & rpy
         
@@ -1612,7 +1613,7 @@ class Frame:
              frame (array[6]): [X, Y, Z, Rx, Ry, Rz]
         """
     @typing.overload
-    def __init__(self, matrix: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def __init__(self, matrix: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         """
         初始化pos
         
@@ -1631,28 +1632,28 @@ class Frame:
              ArgumentException: 初始化列表长度错误
         """
     @property
-    def pos(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+    def pos(self) -> typing.Annotated[list[float], "FixedSize(16)"]:
         """
         行优先齐次变换矩阵
         """
     @pos.setter
-    def pos(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def pos(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         ...
     @property
-    def rpy(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def rpy(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         欧拉角 [Rx, Ry, Rz], 单位：弧度
         """
     @rpy.setter
-    def rpy(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def rpy(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
     @property
-    def trans(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def trans(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         平移量 [X, Y, Z], 单位：米
         """
     @trans.setter
-    def trans(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def trans(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
 class FrameCalibrationResult:
     """
@@ -1661,12 +1662,12 @@ class FrameCalibrationResult:
     def __init__(self) -> None:
         ...
     @property
-    def errors(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def errors(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         样本点与TCP标定值的偏差, 依次为最小值,平均值,最大值, 单位：m
         """
     @errors.setter
-    def errors(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def errors(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
     @property
     def frame(self) -> Frame:
@@ -1712,7 +1713,7 @@ class FrameType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1720,7 +1721,7 @@ class FrameType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1762,7 +1763,7 @@ class Info:
         轴数
         """
     @joint_num.setter
-    def joint_num(self, arg0: int) -> None:
+    def joint_num(self, arg0: typing.SupportsInt) -> None:
         ...
     @property
     def type(self) -> str:
@@ -1819,7 +1820,7 @@ class JogOptSpace:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -1827,7 +1828,7 @@ class JogOptSpace:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -1855,7 +1856,7 @@ class JointPosition(Finishable):
              joints (initializer_list[float]): 关节角度值, 单位：弧度
         """
     @typing.overload
-    def __init__(self, joints: list[float]) -> None:
+    def __init__(self, joints: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         """
         构造函数
         
@@ -1863,7 +1864,7 @@ class JointPosition(Finishable):
              joints (list[float]): 轴角度
         """
     @typing.overload
-    def __init__(self, n: int, v: float = 0.0) -> None:
+    def __init__(self, n: typing.SupportsInt, v: typing.SupportsFloat = 0.0) -> None:
         """
         构造函数
         
@@ -1879,7 +1880,7 @@ class JointPosition(Finishable):
         外部关节数值 单位:弧度|米。导轨单位米
         """
     @external.setter
-    def external(self, arg0: list[float]) -> None:
+    def external(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
     @property
     def joints(self) -> list[float]:
@@ -1887,7 +1888,7 @@ class JointPosition(Finishable):
         关节角度值, 单位：弧度
         """
     @joints.setter
-    def joints(self, arg0: list[float]) -> None:
+    def joints(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
 class KeyPadState:
     """
@@ -1961,7 +1962,7 @@ class Load:
         默认构造函数
         """
     @typing.overload
-    def __init__(self, mass: float, cog: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], inertia: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def __init__(self, mass: typing.SupportsFloat, cog: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], inertia: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         """
         构造函数
         
@@ -1971,20 +1972,20 @@ class Load:
              inertia (array[3]): 惯量 [ix, iy, iz]，单位：千克·平方米
         """
     @property
-    def cog(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def cog(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         质心 [x, y, z], 单位：米
         """
     @cog.setter
-    def cog(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def cog(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
     @property
-    def inertia(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def inertia(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         惯量 [ix, iy, iz], 单位：千克·平方米
         """
     @inertia.setter
-    def inertia(self, arg0: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def inertia(self, arg0: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         ...
     @property
     def mass(self) -> float:
@@ -1992,13 +1993,13 @@ class Load:
         负载质量, 单位：千克
         """
     @mass.setter
-    def mass(self, arg0: float) -> None:
+    def mass(self, arg0: typing.SupportsFloat) -> None:
         ...
 class LogInfo:
     """
     控制器日志信息
     """
-    def __init__(self, id: int, timestamp: str, content: str, repair: str) -> None:
+    def __init__(self, id: typing.SupportsInt, timestamp: str, content: str, repair: str) -> None:
         """
         构造函数
         
@@ -2052,7 +2053,7 @@ class LogInfoLevel:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2060,7 +2061,7 @@ class LogInfoLevel:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2097,7 +2098,7 @@ class MotionControlMode:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2105,7 +2106,7 @@ class MotionControlMode:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2120,7 +2121,7 @@ class MoveAbsJCommand(NrtCommand):
     运动指令 - 轴运动MoveAbsJ
     """
     @typing.overload
-    def __init__(self, target: JointPosition, speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: JointPosition, speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2130,7 +2131,7 @@ class MoveAbsJCommand(NrtCommand):
              zone (double, optional): 转弯区，默认使用默认转弯区
         """
     @typing.overload
-    def __init__(self, target: list[float], speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: collections.abc.Sequence[typing.SupportsFloat], speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2145,7 +2146,7 @@ class MoveAbsJCommand(NrtCommand):
         关节速度百分比，范围[0, 1]。大于等于0时生效；小于0时仍使用speed计算出的关节速度
         """
     @jointSpeed.setter
-    def jointSpeed(self, arg0: float) -> None:
+    def jointSpeed(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def target(self) -> JointPosition:
@@ -2159,7 +2160,7 @@ class MoveCCommand(NrtCommand):
     """
     运动指令 - 圆弧轨迹MoveC
     """
-    def __init__(self, target: CartesianPosition, aux: CartesianPosition, speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: CartesianPosition, aux: CartesianPosition, speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2191,7 +2192,7 @@ class MoveCCommand(NrtCommand):
         空间旋转速度，单位rad/s。大于等于0时生效；小于0时旋转速度默认为200°/s
         """
     @rotSpeed.setter
-    def rotSpeed(self, arg0: float) -> None:
+    def rotSpeed(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def target(self) -> CartesianPosition:
@@ -2213,7 +2214,7 @@ class MoveCFCommand(NrtCommand):
     """
     运动指令 - 全圆轨迹MoveCF
     """
-    def __init__(self, target: CartesianPosition, aux: CartesianPosition, angle: float, speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: CartesianPosition, aux: CartesianPosition, angle: typing.SupportsFloat, speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2230,7 +2231,7 @@ class MoveCFCommand(NrtCommand):
         全圆执行角度，单位弧度
         """
     @angle.setter
-    def angle(self, arg0: float) -> None:
+    def angle(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def rotType(self) -> MoveCFCommandRotType:
@@ -2264,7 +2265,7 @@ class MoveCFCommandRotType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2272,7 +2273,7 @@ class MoveCFCommandRotType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2287,7 +2288,7 @@ class MoveJCommand(NrtCommand):
     运动指令 - 轴运动MoveJ
     """
     @typing.overload
-    def __init__(self, target: CartesianPosition, speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: CartesianPosition, speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2297,13 +2298,13 @@ class MoveJCommand(NrtCommand):
              zone (double, optional): 转弯区，默认使用默认转弯区
         """
     @typing.overload
-    def __init__(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @typing.overload
-    def __init__(self, matrix: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, matrix: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @typing.overload
-    def __init__(self, values: ..., speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, values: ..., speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @property
     def jointSpeed(self) -> float:
@@ -2311,7 +2312,7 @@ class MoveJCommand(NrtCommand):
         关节速度百分比，范围[0, 1]。大于等于0时生效；小于0时仍使用speed计算出的关节速度
         """
     @jointSpeed.setter
-    def jointSpeed(self, arg0: float) -> None:
+    def jointSpeed(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def offset(self) -> CartesianPositionOffset:
@@ -2334,7 +2335,7 @@ class MoveLCommand(NrtCommand):
     运动指令 - 末端直线轨迹MoveL
     """
     @typing.overload
-    def __init__(self, target: CartesianPosition, speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, target: CartesianPosition, speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2344,13 +2345,13 @@ class MoveLCommand(NrtCommand):
              zone (double, optional): 转弯区，默认使用默认转弯区
         """
     @typing.overload
-    def __init__(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @typing.overload
-    def __init__(self, matrix: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, matrix: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @typing.overload
-    def __init__(self, values: ..., speed: float = -1, zone: float = -1) -> None:
+    def __init__(self, values: ..., speed: typing.SupportsFloat = -1, zone: typing.SupportsFloat = -1) -> None:
         ...
     @property
     def offset(self) -> CartesianPositionOffset:
@@ -2366,7 +2367,7 @@ class MoveLCommand(NrtCommand):
         空间旋转速度，单位rad/s。大于等于0时生效；小于0时旋转速度默认为200°/s
         """
     @rotSpeed.setter
-    def rotSpeed(self, arg0: float) -> None:
+    def rotSpeed(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def target(self) -> CartesianPosition:
@@ -2380,7 +2381,7 @@ class MoveSPCommand(NrtCommand):
     """
     运动指令 - 螺旋线轨迹MoveSP
     """
-    def __init__(self, target: CartesianPosition, r0: float, rStep: float, angle: float, dir: bool, speed: float = -1) -> None:
+    def __init__(self, target: CartesianPosition, r0: typing.SupportsFloat, rStep: typing.SupportsFloat, angle: typing.SupportsFloat, dir: bool, speed: typing.SupportsFloat = -1) -> None:
         """
         构造函数
         
@@ -2398,7 +2399,7 @@ class MoveSPCommand(NrtCommand):
         合计旋转角度，单位弧度
         """
     @angle.setter
-    def angle(self, arg0: float) -> None:
+    def angle(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def direction(self) -> bool:
@@ -2414,7 +2415,7 @@ class MoveSPCommand(NrtCommand):
         初始半径，单位米
         """
     @radius.setter
-    def radius(self, arg0: float) -> None:
+    def radius(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def radius_step(self) -> float:
@@ -2422,7 +2423,7 @@ class MoveSPCommand(NrtCommand):
         每旋转单位角度，半径的变化，单位米/弧度
         """
     @radius_step.setter
-    def radius_step(self, arg0: float) -> None:
+    def radius_step(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def target(self) -> CartesianPosition:
@@ -2468,7 +2469,7 @@ class NrtCommand:
         默认构造函数
         """
     @typing.overload
-    def __init__(self, speed: float, zone: float) -> None:
+    def __init__(self, speed: typing.SupportsFloat, zone: typing.SupportsFloat) -> None:
         """
         构造函数
         
@@ -2490,7 +2491,7 @@ class NrtCommand:
         机器人末端最大线速度, 单位mm/s
         """
     @speed.setter
-    def speed(self, arg0: float) -> None:
+    def speed(self, arg0: typing.SupportsFloat) -> None:
         ...
     @property
     def zone(self) -> float:
@@ -2498,7 +2499,7 @@ class NrtCommand:
         转弯区半径大小，单位mm
         """
     @zone.setter
-    def zone(self, arg0: float) -> None:
+    def zone(self, arg0: typing.SupportsFloat) -> None:
         ...
 class OperateMode:
     """
@@ -2524,7 +2525,7 @@ class OperateMode:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2532,7 +2533,7 @@ class OperateMode:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2593,7 +2594,7 @@ class OperationState:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2601,7 +2602,7 @@ class OperationState:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2661,7 +2662,7 @@ class PowerState:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -2669,7 +2670,7 @@ class PowerState:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -2768,7 +2769,7 @@ class PyForceControl5:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianDesiredForce(self, value: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianDesiredForce(self, value: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔期望力/力矩。需在调用 fcStart() 后调用
                             
@@ -2776,7 +2777,7 @@ class PyForceControl5:
             value (List[float]): X、Y、Z方向的笛卡尔期望力范围为 [-60, 60] N,笛卡尔期望力矩范围为 [-10, 10] Nm
             ec (dict): 错误码输出
         """
-    def setCartesianMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下,机械臂末端相对基坐标系的最大速度
                             
@@ -2784,7 +2785,7 @@ class PyForceControl5:
             velocity (List[float]): 依次为 X Y Z [m/s], A B C [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setCartesianNullspaceStiffness(self, stiffness: float, ec: dict) -> None:
+    def setCartesianNullspaceStiffness(self, stiffness: typing.SupportsFloat, ec: dict) -> None:
         """
         设置笛卡尔零空间阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -2792,7 +2793,7 @@ class PyForceControl5:
             stiffness (float): 阻抗刚度,范围为 [0, 4],大于4会被自动设置为4,单位为 Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -2802,7 +2803,7 @@ class PyForceControl5:
             stiffness (List[float]): X、Y、Z方向的阻抗力刚度 [N/m] 和阻抗力矩刚度 [Nm/rad]
             ec (dict): 错误码输出
         """
-    def setControlType(self, type: int, ec: dict) -> None:
+    def setControlType(self, type: typing.SupportsInt, ec: dict) -> None:
         """
         设置阻抗控制类型
         
@@ -2810,7 +2811,7 @@ class PyForceControl5:
             type (int): 控制类型,0 - 关节阻抗 | 1 - 笛卡尔阻抗
             ec (dict): 错误码输出
         """
-    def setForceCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setForceCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力有关的终止条件
                             
@@ -2821,7 +2822,7 @@ class PyForceControl5:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setJointDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置关节期望力矩。fcStart()之后可调用
                             
@@ -2829,7 +2830,7 @@ class PyForceControl5:
             torque (List[float]): 力矩值,范围[-30,30],单位Nm
             ec (dict): 错误码输出
         """
-    def setJointMaxEnergy(self, energy: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointMaxEnergy(self, energy: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动能
                             
@@ -2837,7 +2838,7 @@ class PyForceControl5:
             energy (List[float]): 动能 [N·rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxMomentum(self, momentum: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointMaxMomentum(self, momentum: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动量
                             
@@ -2845,7 +2846,7 @@ class PyForceControl5:
             momentum (List[float]): 动量 [N·s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置力控模式下的轴最大速度
                             
@@ -2853,7 +2854,7 @@ class PyForceControl5:
             velocity (List[float]): 轴速度 [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置关节阻抗刚度。fcInit()之后调用生效
                             
@@ -2861,7 +2862,7 @@ class PyForceControl5:
             stiffness (List[float]): 各轴刚度
             ec (dict): 错误码输出
         """
-    def setLissajousOverlay(self, plane: int, amplify_one: float, frequency_one: float, amplify_two: float, frequency_two: float, phase_diff: float, ec: dict) -> None:
+    def setLissajousOverlay(self, plane: typing.SupportsInt, amplify_one: typing.SupportsFloat, frequency_one: typing.SupportsFloat, amplify_two: typing.SupportsFloat, frequency_two: typing.SupportsFloat, phase_diff: typing.SupportsFloat, ec: dict) -> None:
         """
         设置平面内的莉萨如搜索运动
         
@@ -2884,7 +2885,7 @@ class PyForceControl5:
             load (Load): 负载信息
             ec (dict): 错误码输出
         """
-    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触位置有关的终止条件
                             
@@ -2896,7 +2897,7 @@ class PyForceControl5:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setSineOverlay(self, line_dir: int, amplify: float, frequency: float, phase: float, bias: float, ec: dict) -> None:
+    def setSineOverlay(self, line_dir: typing.SupportsInt, amplify: typing.SupportsFloat, frequency: typing.SupportsFloat, phase: typing.SupportsFloat, bias: typing.SupportsFloat, ec: dict) -> None:
         """
         设置绕单轴旋转的正弦搜索运动
         
@@ -2911,7 +2912,7 @@ class PyForceControl5:
             bias (float): 搜索运动偏置,范围为 [0, 10],单位为 Nm
             ec (dict): 错误码输出
         """
-    def setTorqueCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setTorqueCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力矩有关的终止条件
                             
@@ -3018,7 +3019,7 @@ class PyForceControl6:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianDesiredForce(self, value: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianDesiredForce(self, value: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔期望力/力矩。需在调用 fcStart() 后调用
                             
@@ -3026,7 +3027,7 @@ class PyForceControl6:
             value (List[float]): X、Y、Z方向的笛卡尔期望力范围为 [-60, 60] N,笛卡尔期望力矩范围为 [-10, 10] Nm
             ec (dict): 错误码输出
         """
-    def setCartesianMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下,机械臂末端相对基坐标系的最大速度
                             
@@ -3034,7 +3035,7 @@ class PyForceControl6:
             velocity (List[float]): 依次为 X Y Z [m/s], A B C [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setCartesianNullspaceStiffness(self, stiffness: float, ec: dict) -> None:
+    def setCartesianNullspaceStiffness(self, stiffness: typing.SupportsFloat, ec: dict) -> None:
         """
         设置笛卡尔零空间阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -3042,7 +3043,7 @@ class PyForceControl6:
             stiffness (float): 阻抗刚度,范围为 [0, 4],大于4会被自动设置为4,单位为 Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -3052,7 +3053,7 @@ class PyForceControl6:
             stiffness (List[float]): X、Y、Z方向的阻抗力刚度 [N/m] 和阻抗力矩刚度 [Nm/rad]
             ec (dict): 错误码输出
         """
-    def setControlType(self, type: int, ec: dict) -> None:
+    def setControlType(self, type: typing.SupportsInt, ec: dict) -> None:
         """
         设置阻抗控制类型
         
@@ -3060,7 +3061,7 @@ class PyForceControl6:
             type (int): 控制类型,0 - 关节阻抗 | 1 - 笛卡尔阻抗
             ec (dict): 错误码输出
         """
-    def setForceCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setForceCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力有关的终止条件
                             
@@ -3071,7 +3072,7 @@ class PyForceControl6:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setJointDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置关节期望力矩。fcStart()之后可调用
                             
@@ -3079,7 +3080,7 @@ class PyForceControl6:
             torque (List[float]): 力矩值,范围[-30,30],单位Nm
             ec (dict): 错误码输出
         """
-    def setJointMaxEnergy(self, energy: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointMaxEnergy(self, energy: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动能
                             
@@ -3087,7 +3088,7 @@ class PyForceControl6:
             energy (List[float]): 动能 [N·rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxMomentum(self, momentum: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointMaxMomentum(self, momentum: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动量
                             
@@ -3095,7 +3096,7 @@ class PyForceControl6:
             momentum (List[float]): 动量 [N·s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下的轴最大速度
                             
@@ -3103,7 +3104,7 @@ class PyForceControl6:
             velocity (List[float]): 轴速度 [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置关节阻抗刚度。fcInit()之后调用生效
                             
@@ -3111,7 +3112,7 @@ class PyForceControl6:
             stiffness (List[float]): 各轴刚度
             ec (dict): 错误码输出
         """
-    def setLissajousOverlay(self, plane: int, amplify_one: float, frequency_one: float, amplify_two: float, frequency_two: float, phase_diff: float, ec: dict) -> None:
+    def setLissajousOverlay(self, plane: typing.SupportsInt, amplify_one: typing.SupportsFloat, frequency_one: typing.SupportsFloat, amplify_two: typing.SupportsFloat, frequency_two: typing.SupportsFloat, phase_diff: typing.SupportsFloat, ec: dict) -> None:
         """
         设置平面内的莉萨如搜索运动
         
@@ -3134,7 +3135,7 @@ class PyForceControl6:
             load (Load): 负载信息
             ec (dict): 错误码输出
         """
-    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触位置有关的终止条件
                             
@@ -3146,7 +3147,7 @@ class PyForceControl6:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setSineOverlay(self, line_dir: int, amplify: float, frequency: float, phase: float, bias: float, ec: dict) -> None:
+    def setSineOverlay(self, line_dir: typing.SupportsInt, amplify: typing.SupportsFloat, frequency: typing.SupportsFloat, phase: typing.SupportsFloat, bias: typing.SupportsFloat, ec: dict) -> None:
         """
         设置绕单轴旋转的正弦搜索运动
         
@@ -3161,7 +3162,7 @@ class PyForceControl6:
             bias (float): 搜索运动偏置,范围为 [0, 10],单位为 Nm
             ec (dict): 错误码输出
         """
-    def setTorqueCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setTorqueCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力矩有关的终止条件
                             
@@ -3268,7 +3269,7 @@ class PyForceControl7:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianDesiredForce(self, value: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianDesiredForce(self, value: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔期望力/力矩。需在调用 fcStart() 后调用
                             
@@ -3276,7 +3277,7 @@ class PyForceControl7:
             value (List[float]): X、Y、Z方向的笛卡尔期望力范围为 [-60, 60] N,笛卡尔期望力矩范围为 [-10, 10] Nm
             ec (dict): 错误码输出
         """
-    def setCartesianMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置力控模式下,机械臂末端相对基坐标系的最大速度
                             
@@ -3284,7 +3285,7 @@ class PyForceControl7:
             velocity (List[float]): 依次为 X Y Z [m/s], A B C [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setCartesianNullspaceStiffness(self, stiffness: float, ec: dict) -> None:
+    def setCartesianNullspaceStiffness(self, stiffness: typing.SupportsFloat, ec: dict) -> None:
         """
         设置笛卡尔零空间阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -3292,7 +3293,7 @@ class PyForceControl7:
             stiffness (float): 阻抗刚度,范围为 [0, 4],大于4会被自动设置为4,单位为 Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔阻抗刚度。需在调用 fcInit() 后调用生效
         
@@ -3302,7 +3303,7 @@ class PyForceControl7:
             stiffness (List[float]): X、Y、Z方向的阻抗力刚度 [N/m] 和阻抗力矩刚度 [Nm/rad]
             ec (dict): 错误码输出
         """
-    def setControlType(self, type: int, ec: dict) -> None:
+    def setControlType(self, type: typing.SupportsInt, ec: dict) -> None:
         """
         设置阻抗控制类型
         
@@ -3310,7 +3311,7 @@ class PyForceControl7:
             type (int): 控制类型,0 - 关节阻抗 | 1 - 笛卡尔阻抗
             ec (dict): 错误码输出
         """
-    def setForceCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setForceCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力有关的终止条件
                             
@@ -3321,7 +3322,7 @@ class PyForceControl7:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setJointDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置关节期望力矩。fcStart()之后可调用
                             
@@ -3329,7 +3330,7 @@ class PyForceControl7:
             torque (List[float]): 力矩值,范围[-30,30],单位Nm
             ec (dict): 错误码输出
         """
-    def setJointMaxEnergy(self, energy: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointMaxEnergy(self, energy: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动能
                             
@@ -3337,7 +3338,7 @@ class PyForceControl7:
             energy (List[float]): 动能 [N·rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxMomentum(self, momentum: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointMaxMomentum(self, momentum: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置力控模式下轴最大动量
                             
@@ -3345,7 +3346,7 @@ class PyForceControl7:
             momentum (List[float]): 动量 [N·s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointMaxVel(self, velocity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointMaxVel(self, velocity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置力控模式下的轴最大速度
                             
@@ -3353,7 +3354,7 @@ class PyForceControl7:
             velocity (List[float]): 轴速度 [rad/s],范围 >=0
             ec (dict): 错误码输出
         """
-    def setJointStiffness(self, stiffness: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointStiffness(self, stiffness: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置关节阻抗刚度。fcInit()之后调用生效
                             
@@ -3361,7 +3362,7 @@ class PyForceControl7:
             stiffness (List[float]): 各轴刚度
             ec (dict): 错误码输出
         """
-    def setLissajousOverlay(self, plane: int, amplify_one: float, frequency_one: float, amplify_two: float, frequency_two: float, phase_diff: float, ec: dict) -> None:
+    def setLissajousOverlay(self, plane: typing.SupportsInt, amplify_one: typing.SupportsFloat, frequency_one: typing.SupportsFloat, amplify_two: typing.SupportsFloat, frequency_two: typing.SupportsFloat, phase_diff: typing.SupportsFloat, ec: dict) -> None:
         """
         设置平面内的莉萨如搜索运动
         
@@ -3384,7 +3385,7 @@ class PyForceControl7:
             load (Load): 负载信息
             ec (dict): 错误码输出
         """
-    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setPoseBoxCondition(self, supervising_frame: Frame, box: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触位置有关的终止条件
                             
@@ -3396,7 +3397,7 @@ class PyForceControl7:
             timeout (float): 超时时间,范围为 [1, 600] 秒
             ec (dict): 错误码输出
         """
-    def setSineOverlay(self, line_dir: int, amplify: float, frequency: float, phase: float, bias: float, ec: dict) -> None:
+    def setSineOverlay(self, line_dir: typing.SupportsInt, amplify: typing.SupportsFloat, frequency: typing.SupportsFloat, phase: typing.SupportsFloat, bias: typing.SupportsFloat, ec: dict) -> None:
         """
         设置绕单轴旋转的正弦搜索运动
         
@@ -3411,7 +3412,7 @@ class PyForceControl7:
             bias (float): 搜索运动偏置,范围为 [0, 10],单位为 Nm
             ec (dict): 错误码输出
         """
-    def setTorqueCondition(self, range: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], isInside: bool, timeout: float, ec: dict) -> None:
+    def setTorqueCondition(self, range: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], isInside: bool, timeout: typing.SupportsFloat, ec: dict) -> None:
         """
         设置与接触力矩有关的终止条件
                             
@@ -3485,7 +3486,7 @@ class PyTypeDouble:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: float) -> None:
+    def __init__(self, arg0: typing.SupportsFloat) -> None:
         ...
     def content(self) -> float:
         """
@@ -3501,7 +3502,7 @@ class PyTypeFloat:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: float) -> None:
+    def __init__(self, arg0: typing.SupportsFloat) -> None:
         ...
     def content(self) -> float:
         """
@@ -3517,7 +3518,7 @@ class PyTypeInt:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: int) -> None:
+    def __init__(self, arg0: typing.SupportsInt) -> None:
         ...
     def content(self) -> int:
         """
@@ -3533,7 +3534,7 @@ class PyTypeUInt64:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: int) -> None:
+    def __init__(self, arg0: typing.SupportsInt) -> None:
         ...
     def content(self) -> int:
         """
@@ -3549,7 +3550,7 @@ class PyTypeUInt8:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: int) -> None:
+    def __init__(self, arg0: typing.SupportsInt) -> None:
         ...
     def content(self) -> int:
         """
@@ -3565,13 +3566,13 @@ class PyTypeVectorArrayDouble2:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]]) -> None:
+    def __init__(self, arg0: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]]) -> None:
         ...
-    def content(self) -> list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]]:
+    def content(self) -> list[typing.Annotated[list[float], "FixedSize(2)"]]:
         """
         获取內部值
         """
-    def get(self) -> list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]]:
+    def get(self) -> list[typing.Annotated[list[float], "FixedSize(2)"]]:
         ...
 class PyTypeVectorBool:
     """
@@ -3581,7 +3582,7 @@ class PyTypeVectorBool:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: list[bool]) -> None:
+    def __init__(self, arg0: collections.abc.Sequence[bool]) -> None:
         ...
     def content(self) -> list[bool]:
         """
@@ -3597,7 +3598,7 @@ class PyTypeVectorDouble:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: list[float]) -> None:
+    def __init__(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
     def content(self) -> list[float]:
         """
@@ -3613,7 +3614,7 @@ class PyTypeVectorFloat:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: list[float]) -> None:
+    def __init__(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
     def content(self) -> list[float]:
         """
@@ -3629,7 +3630,7 @@ class PyTypeVectorInt:
     def __init__(self) -> None:
         ...
     @typing.overload
-    def __init__(self, arg0: list[int]) -> None:
+    def __init__(self, arg0: collections.abc.Sequence[typing.SupportsInt]) -> None:
         ...
     def content(self) -> list[int]:
         """
@@ -3662,7 +3663,7 @@ class RLProjectInfo:
         任务名称列表
         """
     @taskList.setter
-    def taskList(self, arg0: list[str]) -> None:
+    def taskList(self, arg0: collections.abc.Sequence[str]) -> None:
         ...
 class Robot_T_Collaborative_5(BaseRobot):
     @typing.overload
@@ -3671,7 +3672,7 @@ class Robot_T_Collaborative_5(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -3724,7 +3725,7 @@ class Robot_T_Collaborative_5(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -3741,7 +3742,7 @@ class Robot_T_Collaborative_5(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(5)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(5)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -3754,7 +3755,7 @@ class Robot_T_Collaborative_5(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -3773,7 +3774,7 @@ class Robot_T_Collaborative_6(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -3826,7 +3827,7 @@ class Robot_T_Collaborative_6(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -3843,7 +3844,7 @@ class Robot_T_Collaborative_6(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(6)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(6)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -3856,7 +3857,7 @@ class Robot_T_Collaborative_6(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -3875,7 +3876,7 @@ class Robot_T_Collaborative_7(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -3928,7 +3929,7 @@ class Robot_T_Collaborative_7(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -3945,7 +3946,7 @@ class Robot_T_Collaborative_7(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(7)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(7)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -3958,7 +3959,7 @@ class Robot_T_Collaborative_7(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -3977,7 +3978,7 @@ class Robot_T_Industrial_3(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -4030,7 +4031,7 @@ class Robot_T_Industrial_3(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -4047,7 +4048,7 @@ class Robot_T_Industrial_3(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(3)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(3)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -4060,7 +4061,7 @@ class Robot_T_Industrial_3(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -4079,7 +4080,7 @@ class Robot_T_Industrial_4(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(4)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -4132,7 +4133,7 @@ class Robot_T_Industrial_4(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(4)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -4149,7 +4150,7 @@ class Robot_T_Industrial_4(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(4)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(4)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -4162,7 +4163,7 @@ class Robot_T_Industrial_4(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -4181,7 +4182,7 @@ class Robot_T_Industrial_6(BaseRobot):
     @typing.overload
     def __init__(self, arg0: str, arg1: str) -> None:
         ...
-    def calibrateFrame(self, type: FrameType, points: list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]], is_held: bool, ec: dict, base_aux: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
+    def calibrateFrame(self, type: FrameType, points: collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]], is_held: bool, ec: dict, base_aux: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"] = [0.0, 0.0, 0.0]) -> FrameCalibrationResult:
         """
         坐标系标定 (N点标定)
         
@@ -4234,7 +4235,7 @@ class Robot_T_Industrial_6(BaseRobot):
         Returns:
              bool: true - 已打开 | false - 已关闭
         """
-    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def jointTorque(self, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         关节力传感器数值, 单位: $[Nm]$
         
@@ -4251,7 +4252,7 @@ class Robot_T_Industrial_6(BaseRobot):
         Returns:
              Model6: Model类
         """
-    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[list[typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(2)]], pybind11_stubgen.typing_ext.FixedSize(6)] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
+    def setSoftLimit(self, enable: bool, ec: dict, limits: typing.Annotated[collections.abc.Sequence[typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(2)"]], "FixedSize(6)"] = [[1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308], [1.7976931348623157e+308, 1.7976931348623157e+308]]) -> None:
         """
         设置软限位
         
@@ -4264,7 +4265,7 @@ class Robot_T_Industrial_6(BaseRobot):
              ec (dict): 错误码
              limits (List[List[float]], optional): 各轴 [下限, 上限],单位：弧度
         """
-    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: list[str]) -> None:
+    def startReceiveRobotState(self, arg0: datetime.timedelta, arg1: collections.abc.Sequence[str]) -> None:
         """
         让机器人控制器开始发送实时状态数据。阻塞等待收到第一帧消息,超时时间为3秒
         
@@ -4306,7 +4307,7 @@ class RtControllerMode:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -4314,7 +4315,7 @@ class RtControllerMode:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -4341,7 +4342,7 @@ class StandardRobot(IndustrialRobot_6):
         Args:
              ec (dict): 错误码。
         """
-    def enableCollisionDetection(self, sensitivity: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], fallback: float, ec: dict) -> None:
+    def enableCollisionDetection(self, sensitivity: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], fallback: typing.SupportsFloat, ec: dict) -> None:
         """
         设置碰撞检测相关参数, 打开碰撞检测功能。工业机型只支持stop1(安全停止)。
         
@@ -4361,7 +4362,7 @@ class StandardRobot(IndustrialRobot_6):
         Returns:
              bool: true - 已打开。
         """
-    def setAvoidSingularity(self, method: AvoidSingularityMethod, enable: bool, threshold: float, ec: dict) -> None:
+    def setAvoidSingularity(self, method: AvoidSingularityMethod, enable: bool, threshold: typing.SupportsFloat, ec: dict) -> None:
         """
         打开/关闭奇异点规避功能。
         
@@ -4402,7 +4403,7 @@ class StopLevel:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -4410,7 +4411,7 @@ class StopLevel:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -4473,7 +4474,7 @@ class Torque(Finishable):
         默认构造函数
         """
     @typing.overload
-    def __init__(self, tau: list[float]) -> None:
+    def __init__(self, tau: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         """
         构造函数
         
@@ -4489,7 +4490,7 @@ class Torque(Finishable):
              tau (initializer_list[float]): 力矩指令值，单位： Nm
         """
     @typing.overload
-    def __init__(self, n: int, v: float = 0.0) -> None:
+    def __init__(self, n: typing.SupportsInt, v: typing.SupportsFloat = 0.0) -> None:
         """
         构造函数
         
@@ -4503,7 +4504,7 @@ class Torque(Finishable):
         期望关节扭矩，单位： Nm
         """
     @tau.setter
-    def tau(self, arg0: list[float]) -> None:
+    def tau(self, arg0: collections.abc.Sequence[typing.SupportsFloat]) -> None:
         ...
 class WorkToolInfo:
     """
@@ -4586,7 +4587,7 @@ class WorkType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -4594,7 +4595,7 @@ class WorkType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -4645,7 +4646,7 @@ class xMateRobot(Cobot_6):
         Returns:
              bool: true - 已打开。
         """
-    def setAvoidSingularity(self, method: AvoidSingularityMethod, enable: bool, limit: float, ec: dict) -> None:
+    def setAvoidSingularity(self, method: AvoidSingularityMethod, enable: bool, limit: typing.SupportsFloat, ec: dict) -> None:
         """
         打开/关闭奇异点规避功能。只适用于部分机型:
         
@@ -4689,7 +4690,7 @@ class xPanelOptVout:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -4697,7 +4698,7 @@ class xPanelOptVout:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...

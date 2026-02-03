@@ -2,12 +2,13 @@
 数据类型转换工具函数
 """
 from __future__ import annotations
+import collections.abc
 import numpy
-import pybind11_stubgen.typing_ext
+import numpy.typing
 import typing
 import xCoreSDK_python
-__all__ = ['EndInRefToFlanInBase', 'FlanInBaseToEndInRef', 'arrayToTransMatrix', 'arrayToTransMatrix_all', 'degToRad', 'degToRad_array16', 'degToRad_array6', 'eulerToMatrix', 'postureToTransArray', 'quaternionToEuler', 'radToDeg', 'radToDeg_array16', 'radToDeg_array6', 'toolsetCalcPos', 'transArrayToPosture', 'transMatrixToArray', 'transMatrixToArray_all']
-def EndInRefToFlanInBase(base_in_world: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], tool_set: xCoreSDK_python.Toolset, end_in_ref: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+__all__: list[str] = ['EndInRefToFlanInBase', 'FlanInBaseToEndInRef', 'arrayToTransMatrix', 'arrayToTransMatrix_all', 'degToRad', 'degToRad_array16', 'degToRad_array6', 'eulerToMatrix', 'postureToTransArray', 'quaternionToEuler', 'radToDeg', 'radToDeg_array16', 'radToDeg_array6', 'toolsetCalcPos', 'transArrayToPosture', 'transMatrixToArray', 'transMatrixToArray_all']
+def EndInRefToFlanInBase(base_in_world: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], tool_set: xCoreSDK_python.Toolset, end_in_ref: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
     """
     T坐标系转换：将 末端相对与外部参考坐标 转换为 法兰相对于基坐标系的坐标
     
@@ -19,7 +20,7 @@ def EndInRefToFlanInBase(base_in_world: typing.Annotated[list[float], pybind11_s
     Returns:
         法兰相对于基坐标系坐标
     """
-def FlanInBaseToEndInRef(base_in_world: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], tool_set: xCoreSDK_python.Toolset, flan_in_base: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+def FlanInBaseToEndInRef(base_in_world: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], tool_set: xCoreSDK_python.Toolset, flan_in_base: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
     """
     坐标系转换：将 法兰相对于基坐标系坐标 转换为 末端相对于外部参考系坐标
     
@@ -31,7 +32,7 @@ def FlanInBaseToEndInRef(base_in_world: typing.Annotated[list[float], pybind11_s
     Returns:
         末端相对（外部）参考坐标系坐标
     """
-def arrayToTransMatrix(arr: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> tuple:
+def arrayToTransMatrix(arr: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> tuple:
     """
     数组转为变换矩阵
     
@@ -41,7 +42,7 @@ def arrayToTransMatrix(arr: typing.Annotated[list[float], pybind11_stubgen.typin
     Returns:
         Tuple: (旋转矩阵,平移向量)
     """
-def arrayToTransMatrix_all(arr: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> numpy.ndarray[numpy.float64[4, 4]]:
+def arrayToTransMatrix_all(arr: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[4, 4]"]:
     """
     数组转为变换矩阵
     
@@ -52,24 +53,24 @@ def arrayToTransMatrix_all(arr: typing.Annotated[list[float], pybind11_stubgen.t
         4*4变换矩阵
     """
 @typing.overload
-def degToRad(degrees: float) -> float:
+def degToRad(degrees: typing.SupportsFloat) -> float:
     """
     度转弧度
     """
 @typing.overload
-def degToRad(degrees: list[float]) -> list[float]:
+def degToRad(degrees: collections.abc.Sequence[typing.SupportsFloat]) -> list[float]:
     """
     数组度转弧度
     """
-def degToRad_array16(degrees: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+def degToRad_array16(degrees: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> typing.Annotated[list[float], "FixedSize(16)"]:
     """
     将16元素角度数组转换为弧度数组
     """
-def degToRad_array6(degrees: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+def degToRad_array6(degrees: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
     """
     将6元素角度数组转换为弧度数组
     """
-def eulerToMatrix(euler: numpy.ndarray[numpy.float64[3, 1]]) -> numpy.ndarray[numpy.float64[3, 3]]:
+def eulerToMatrix(euler: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[3, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[3, 3]"]:
     """
     欧拉角转为旋转矩阵
     
@@ -79,7 +80,7 @@ def eulerToMatrix(euler: numpy.ndarray[numpy.float64[3, 1]]) -> numpy.ndarray[nu
     Returns:
         旋转矩阵
     """
-def postureToTransArray(xyz_abc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+def postureToTransArray(xyz_abc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(16)"]:
     """
     将表示位姿的数组{X, Y, Z, Rx, Ry, Rz}转换成行优先齐次变换矩阵
     
@@ -89,7 +90,7 @@ def postureToTransArray(xyz_abc: typing.Annotated[list[float], pybind11_stubgen.
     Returns:
         list: 转换结果，行优先
     """
-def quaternionToEuler(w: float, x: float, y: float, z: float) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+def quaternionToEuler(w: typing.SupportsFloat, x: typing.SupportsFloat, y: typing.SupportsFloat, z: typing.SupportsFloat) -> typing.Annotated[list[float], "FixedSize(3)"]:
     """
     四元数转欧拉角
     
@@ -103,20 +104,20 @@ def quaternionToEuler(w: float, x: float, y: float, z: float) -> typing.Annotate
         list: [Rx, Ry, Rz]
     """
 @typing.overload
-def radToDeg(rad: float) -> float:
+def radToDeg(rad: typing.SupportsFloat) -> float:
     """
     弧度转度
     """
 @typing.overload
-def radToDeg(rad: list[float]) -> list[float]:
+def radToDeg(rad: collections.abc.Sequence[typing.SupportsFloat]) -> list[float]:
     """
     数组弧度转度
     """
-def radToDeg_array16(rad: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+def radToDeg_array16(rad: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> typing.Annotated[list[float], "FixedSize(16)"]:
     """
     将16元素弧度数组转换为角度数组
     """
-def radToDeg_array6(rad: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+def radToDeg_array6(rad: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
     """
     将6元素弧度数组转换为角度数组
     """
@@ -130,7 +131,7 @@ def toolsetCalcPos(toolset: xCoreSDK_python.Toolset) -> tuple:
     Returns:
         Tuple: (外部坐标系变换矩阵,末端坐标系变换矩阵)
     """
-def transArrayToPosture(transMat: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+def transArrayToPosture(transMat: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
     """
     将行优先齐次变换矩阵转换成{X, Y, Z, Rx, Ry, Rz}数组
     
@@ -140,7 +141,7 @@ def transArrayToPosture(transMat: typing.Annotated[list[float], pybind11_stubgen
     Returns:
         list: 转换结果，{X, Y, Z, Rx, Ry, Rz}
     """
-def transMatrixToArray(rot: numpy.ndarray[numpy.float64[3, 3]], trans: numpy.ndarray[numpy.float64[3, 1]]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+def transMatrixToArray(rot: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[3, 3]"], trans: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[3, 1]"]) -> typing.Annotated[list[float], "FixedSize(16)"]:
     """
     变换矩阵转为数组
     
@@ -151,7 +152,7 @@ def transMatrixToArray(rot: numpy.ndarray[numpy.float64[3, 3]], trans: numpy.nda
     Returns:
         list: 转换结果，行优先
     """
-def transMatrixToArray_all(R: numpy.ndarray[numpy.float64[4, 4]]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+def transMatrixToArray_all(R: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[4, 4]"]) -> typing.Annotated[list[float], "FixedSize(16)"]:
     """
     变换矩阵转为数组
     

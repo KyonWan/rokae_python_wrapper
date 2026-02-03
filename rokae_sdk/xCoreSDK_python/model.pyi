@@ -1,8 +1,8 @@
 from __future__ import annotations
-import pybind11_stubgen.typing_ext
+import collections.abc
 import typing
 import xCoreSDK_python
-__all__ = ['Model_0_3', 'Model_0_4', 'Model_0_6', 'Model_1_5', 'Model_1_6', 'Model_1_7', 'SegmentFrame', 'TorqueType', 'xmateModel_1_5', 'xmateModel_1_6', 'xmateModel_1_7']
+__all__: list[str] = ['Model_0_3', 'Model_0_4', 'Model_0_6', 'Model_1_5', 'Model_1_6', 'Model_1_7', 'SegmentFrame', 'TorqueType', 'xmateModel_1_5', 'xmateModel_1_6', 'xmateModel_1_7']
 class Model_0_3:
     """
     用于在python中使用model类
@@ -10,7 +10,7 @@ class Model_0_3:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Industrial_3) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -22,7 +22,7 @@ class Model_0_3:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -35,7 +35,7 @@ class Model_0_3:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         根据位姿计算逆解
         
@@ -47,7 +47,7 @@ class Model_0_3:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         根据位姿计算逆解
         
@@ -60,7 +60,7 @@ class Model_0_3:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -73,7 +73,7 @@ class Model_0_3:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -93,7 +93,7 @@ class Model_0_4:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Industrial_4) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(4)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -105,7 +105,7 @@ class Model_0_4:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(4)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -118,7 +118,7 @@ class Model_0_4:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(4)"]:
         """
         根据位姿计算逆解
         
@@ -130,7 +130,7 @@ class Model_0_4:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(4)"]:
         """
         根据位姿计算逆解
         
@@ -143,7 +143,7 @@ class Model_0_4:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(4)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -156,7 +156,7 @@ class Model_0_4:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(4)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(4)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -176,7 +176,7 @@ class Model_0_6:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Industrial_6) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -188,7 +188,7 @@ class Model_0_6:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -201,7 +201,7 @@ class Model_0_6:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解
         
@@ -213,7 +213,7 @@ class Model_0_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解
         
@@ -226,7 +226,7 @@ class Model_0_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -239,7 +239,7 @@ class Model_0_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -259,7 +259,7 @@ class Model_1_5:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Collaborative_5) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -271,7 +271,7 @@ class Model_1_5:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -284,7 +284,7 @@ class Model_1_5:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         根据位姿计算逆解
         
@@ -296,7 +296,7 @@ class Model_1_5:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         根据位姿计算逆解
         
@@ -309,7 +309,7 @@ class Model_1_5:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -322,7 +322,7 @@ class Model_1_5:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -342,7 +342,7 @@ class Model_1_6:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Collaborative_6) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -354,7 +354,7 @@ class Model_1_6:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -367,7 +367,7 @@ class Model_1_6:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解
         
@@ -379,7 +379,7 @@ class Model_1_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解
         
@@ -392,7 +392,7 @@ class Model_1_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -405,7 +405,7 @@ class Model_1_6:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -425,7 +425,7 @@ class Model_1_7:
     def __init__(self, arg0: xCoreSDK_python.Robot_T_Collaborative_7) -> None:
         ...
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -437,7 +437,7 @@ class Model_1_7:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcFk(self, joints: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
+    def calcFk(self, joints: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], toolset: xCoreSDK_python.Toolset, ec: dict) -> xCoreSDK_python.CartesianPosition:
         """
         根据轴角度计算正解
         
@@ -450,7 +450,7 @@ class Model_1_7:
             CartesianPosition: 机器人末端位姿，相对于外部参考坐标系
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, ec: dict) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         根据位姿计算逆解
         
@@ -462,7 +462,7 @@ class Model_1_7:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def calcIk(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, ec: dict) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         根据位姿计算逆解
         
@@ -475,7 +475,7 @@ class Model_1_7:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         根据位姿计算逆解。并自动遍历臂角
         
@@ -488,7 +488,7 @@ class Model_1_7:
             list[float]: 轴角度，单位弧度
         """
     @typing.overload
-    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: float, ec: dict) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def calcIk_SearchElbow(self, posture: xCoreSDK_python.CartesianPosition, toolset: xCoreSDK_python.Toolset, elb_accuracy: typing.SupportsFloat, ec: dict) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         根据位姿计算给定工具工件坐标系下逆解。并自动遍历臂角
         
@@ -546,7 +546,7 @@ class SegmentFrame:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -554,7 +554,7 @@ class SegmentFrame:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -594,7 +594,7 @@ class TorqueType:
         ...
     def __index__(self) -> int:
         ...
-    def __init__(self, value: int) -> None:
+    def __init__(self, value: typing.SupportsInt) -> None:
         ...
     def __int__(self) -> int:
         ...
@@ -602,7 +602,7 @@ class TorqueType:
         ...
     def __repr__(self) -> str:
         ...
-    def __setstate__(self, state: int) -> None:
+    def __setstate__(self, state: typing.SupportsInt) -> None:
         ...
     def __str__(self) -> str:
         ...
@@ -612,13 +612,13 @@ class TorqueType:
     @property
     def value(self) -> int:
         ...
-class xmateModel_1_5:
+class xmateModel_1_5(Model_1_5):
     """
     xMate模型库。支持的机型: xMateER系列, XMC7/12/18/20, XMS3/4
     """
     def __init__(self, arg0: xCoreSDK_python.Cobot_5) -> None:
         ...
-    def getCartAcc(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartAcc(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间加速度
         
@@ -631,7 +631,7 @@ class xmateModel_1_5:
         Returns:
             计算结果
         """
-    def getCartPose(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+    def getCartPose(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(16)"]:
         """
         获取笛卡尔空间位置
         
@@ -642,7 +642,7 @@ class xmateModel_1_5:
         Returns:
             向量化4x4位姿矩阵，行优先.
         """
-    def getCartVel(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartVel(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间速度
         
@@ -654,7 +654,7 @@ class xmateModel_1_5:
         Returns:
             计算结果
         """
-    def getJointAcc(self, cartAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def getJointAcc(self, cartAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"]) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         逆解获得关节空间加速度
         
@@ -666,7 +666,7 @@ class xmateModel_1_5:
         Returns:
             计算结果
         """
-    def getJointPos(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], elbow: float, jntInit: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntPos: list) -> int:
+    def getJointPos(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], elbow: typing.SupportsFloat, jntInit: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntPos: list) -> int:
         """
         逆解获得关节空间位置。一个位姿可能对应多个关节角度，jntPos的选取原则是选取一个与jntInit最近的解。
             
@@ -684,7 +684,7 @@ class xmateModel_1_5:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointPosSearchPsi(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], psi_accuracy: float, elbow: float, q_init: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], q: list) -> int:
+    def getJointPosSearchPsi(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], psi_accuracy: typing.SupportsFloat, elbow: typing.SupportsFloat, q_init: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], q: list) -> int:
         """
         目标比较从[-PI,PI]之间进行遍历，得到其中最近的逆解
             
@@ -703,7 +703,7 @@ class xmateModel_1_5:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointVel(self, cartVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def getJointVel(self, cartVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"]) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         逆解获得关节空间速度
         
@@ -714,7 +714,7 @@ class xmateModel_1_5:
         Returns:
             计算结果
         """
-    def getTorque(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], torque_type: TorqueType) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]:
+    def getTorque(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], torque_type: TorqueType) -> typing.Annotated[list[float], "FixedSize(5)"]:
         """
         由模型计算关节力矩
         
@@ -727,7 +727,7 @@ class xmateModel_1_5:
         Returns:
             计算结果，单位: Nm
         """
-    def getTorqueNoFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
+    def getTorqueNoFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
         """
         由模型计算无摩擦力的关节力矩, 计算结果单位: Nm。如有负载，先通过setLoad()设置负载参数。
         
@@ -740,7 +740,7 @@ class xmateModel_1_5:
             trq_coriolis: 科氏力
             trq_gravity: 重力矩
         """
-    def getTorqueWithFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
+    def getTorqueWithFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
         """
         由模型计算关节力矩，计算结果单位：Nm。如有负载，先通过setLoad()设置负载参数。
             
@@ -755,7 +755,7 @@ class xmateModel_1_5:
             trq_gravity: 重力矩
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(30)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(30)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -767,7 +767,7 @@ class xmateModel_1_5:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(30)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(30)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -780,7 +780,7 @@ class xmateModel_1_5:
         Returns:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
-    def setLoad(self, mass: float, cog: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], inertia: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def setLoad(self, mass: typing.SupportsFloat, cog: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], inertia: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         """
         设置负载参数，只在计算时使用，并不将参数传给机器人控制器，设置后动力学计算结果相应改变
         
@@ -789,7 +789,7 @@ class xmateModel_1_5:
             cog: 质心, 单位: m
             inertia: 惯量
         """
-    def setTcpCoor(self, f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def setTcpCoor(self, f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         """
         设置TCP工具，只在计算时使用，并不将参数传给机器人控制器，设置TCP后，正逆解结果和输入参数相应改变
         
@@ -797,13 +797,13 @@ class xmateModel_1_5:
             f_t_ee: 末端执行器相对于法兰的位姿
             ee_t_k: 刚度坐标系相对于末端执行器的位姿
         """
-class xmateModel_1_6:
+class xmateModel_1_6(Model_1_6):
     """
     xMate模型库。支持的机型: xMateER系列, XMC7/12/18/20, XMS3/4
     """
     def __init__(self, arg0: xCoreSDK_python.Cobot_6) -> None:
         ...
-    def getCartAcc(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartAcc(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间加速度
         
@@ -816,7 +816,7 @@ class xmateModel_1_6:
         Returns:
             计算结果
         """
-    def getCartPose(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+    def getCartPose(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(16)"]:
         """
         获取笛卡尔空间位置
         
@@ -827,7 +827,7 @@ class xmateModel_1_6:
         Returns:
             向量化4x4位姿矩阵，行优先.
         """
-    def getCartVel(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartVel(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间速度
         
@@ -839,7 +839,7 @@ class xmateModel_1_6:
         Returns:
             计算结果
         """
-    def getJointAcc(self, cartAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getJointAcc(self, cartAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         逆解获得关节空间加速度
         
@@ -851,7 +851,7 @@ class xmateModel_1_6:
         Returns:
             计算结果
         """
-    def getJointPos(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], elbow: float, jntInit: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: list) -> int:
+    def getJointPos(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], elbow: typing.SupportsFloat, jntInit: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: list) -> int:
         """
         逆解获得关节空间位置。一个位姿可能对应多个关节角度，jntPos的选取原则是选取一个与jntInit最近的解。
             
@@ -869,7 +869,7 @@ class xmateModel_1_6:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointPosSearchPsi(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], psi_accuracy: float, elbow: float, q_init: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], q: list) -> int:
+    def getJointPosSearchPsi(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], psi_accuracy: typing.SupportsFloat, elbow: typing.SupportsFloat, q_init: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], q: list) -> int:
         """
         目标比较从[-PI,PI]之间进行遍历，得到其中最近的逆解
             
@@ -888,7 +888,7 @@ class xmateModel_1_6:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointVel(self, cartVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getJointVel(self, cartVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         逆解获得关节空间速度
         
@@ -899,7 +899,7 @@ class xmateModel_1_6:
         Returns:
             计算结果
         """
-    def getTorque(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], torque_type: TorqueType) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getTorque(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], torque_type: TorqueType) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         由模型计算关节力矩
         
@@ -912,7 +912,7 @@ class xmateModel_1_6:
         Returns:
             计算结果，单位: Nm
         """
-    def getTorqueNoFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
+    def getTorqueNoFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
         """
         由模型计算无摩擦力的关节力矩, 计算结果单位: Nm。如有负载，先通过setLoad()设置负载参数。
         
@@ -925,7 +925,7 @@ class xmateModel_1_6:
             trq_coriolis: 科氏力
             trq_gravity: 重力矩
         """
-    def getTorqueWithFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
+    def getTorqueWithFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
         """
         由模型计算关节力矩，计算结果单位：Nm。如有负载，先通过setLoad()设置负载参数。
             
@@ -940,7 +940,7 @@ class xmateModel_1_6:
             trq_gravity: 重力矩
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(36)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(36)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -952,7 +952,7 @@ class xmateModel_1_6:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(36)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(36)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -965,7 +965,7 @@ class xmateModel_1_6:
         Returns:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
-    def setLoad(self, mass: float, cog: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], inertia: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def setLoad(self, mass: typing.SupportsFloat, cog: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], inertia: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         """
         设置负载参数，只在计算时使用，并不将参数传给机器人控制器，设置后动力学计算结果相应改变
         
@@ -974,7 +974,7 @@ class xmateModel_1_6:
             cog: 质心, 单位: m
             inertia: 惯量
         """
-    def setTcpCoor(self, f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def setTcpCoor(self, f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         """
         设置TCP工具，只在计算时使用，并不将参数传给机器人控制器，设置TCP后，正逆解结果和输入参数相应改变
         
@@ -982,13 +982,13 @@ class xmateModel_1_6:
             f_t_ee: 末端执行器相对于法兰的位姿
             ee_t_k: 刚度坐标系相对于末端执行器的位姿
         """
-class xmateModel_1_7:
+class xmateModel_1_7(Model_1_7):
     """
     xMate模型库。支持的机型: xMateER系列, XMC7/12/18/20, XMS3/4
     """
     def __init__(self, arg0: xCoreSDK_python.Cobot_7) -> None:
         ...
-    def getCartAcc(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartAcc(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间加速度
         
@@ -1001,7 +1001,7 @@ class xmateModel_1_7:
         Returns:
             计算结果
         """
-    def getCartPose(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]:
+    def getCartPose(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(16)"]:
         """
         获取笛卡尔空间位置
         
@@ -1012,7 +1012,7 @@ class xmateModel_1_7:
         Returns:
             向量化4x4位姿矩阵，行优先.
         """
-    def getCartVel(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]:
+    def getCartVel(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(6)"]:
         """
         获取笛卡尔空间速度
         
@@ -1024,7 +1024,7 @@ class xmateModel_1_7:
         Returns:
             计算结果
         """
-    def getJointAcc(self, cartAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def getJointAcc(self, cartAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"]) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         逆解获得关节空间加速度
         
@@ -1036,7 +1036,7 @@ class xmateModel_1_7:
         Returns:
             计算结果
         """
-    def getJointPos(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], elbow: float, jntInit: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntPos: list) -> int:
+    def getJointPos(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], elbow: typing.SupportsFloat, jntInit: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntPos: list) -> int:
         """
         逆解获得关节空间位置。一个位姿可能对应多个关节角度，jntPos的选取原则是选取一个与jntInit最近的解。
             
@@ -1054,7 +1054,7 @@ class xmateModel_1_7:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointPosSearchPsi(self, cartPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], psi_accuracy: float, elbow: float, q_init: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], q: list) -> int:
+    def getJointPosSearchPsi(self, cartPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], psi_accuracy: typing.SupportsFloat, elbow: typing.SupportsFloat, q_init: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], q: list) -> int:
         """
         目标比较从[-PI,PI]之间进行遍历，得到其中最近的逆解
             
@@ -1073,7 +1073,7 @@ class xmateModel_1_7:
                 3) -6, -7: jntPos超过软限位;
                 4)	-8: 机器人奇异；
         """
-    def getJointVel(self, cartVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def getJointVel(self, cartVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"]) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         逆解获得关节空间速度
         
@@ -1084,7 +1084,7 @@ class xmateModel_1_7:
         Returns:
             计算结果
         """
-    def getTorque(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], torque_type: TorqueType) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]:
+    def getTorque(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], torque_type: TorqueType) -> typing.Annotated[list[float], "FixedSize(7)"]:
         """
         由模型计算关节力矩
         
@@ -1097,7 +1097,7 @@ class xmateModel_1_7:
         Returns:
             计算结果，单位: Nm
         """
-    def getTorqueNoFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
+    def getTorqueNoFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_gravity: list) -> None:
         """
         由模型计算无摩擦力的关节力矩, 计算结果单位: Nm。如有负载，先通过setLoad()设置负载参数。
         
@@ -1110,7 +1110,7 @@ class xmateModel_1_7:
             trq_coriolis: 科氏力
             trq_gravity: 重力矩
         """
-    def getTorqueWithFriction(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntVel: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], jntAcc: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
+    def getTorqueWithFriction(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntVel: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], jntAcc: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], trq_full: list, trq_inertia: list, trq_coriolis: list, trq_friction: list, trq_gravity: list) -> None:
         """
         由模型计算关节力矩，计算结果单位：Nm。如有负载，先通过setLoad()设置负载参数。
             
@@ -1125,7 +1125,7 @@ class xmateModel_1_7:
             trq_gravity: 重力矩
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(42)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(42)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -1137,7 +1137,7 @@ class xmateModel_1_7:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
     @typing.overload
-    def jacobian(self, jntPos: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], nr: SegmentFrame = ...) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(42)]:
+    def jacobian(self, jntPos: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], nr: SegmentFrame = ...) -> typing.Annotated[list[float], "FixedSize(42)"]:
         """
         获取指定坐标系相对于基坐标系的雅克比矩阵, 行优先
             
@@ -1150,7 +1150,7 @@ class xmateModel_1_7:
         Returns:
             计算结果, 长度 \\f$ \\mathbb{R}^{6 \\times DoF} \\f$
         """
-    def setLoad(self, mass: float, cog: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], inertia: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)]) -> None:
+    def setLoad(self, mass: typing.SupportsFloat, cog: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], inertia: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"]) -> None:
         """
         设置负载参数，只在计算时使用，并不将参数传给机器人控制器，设置后动力学计算结果相应改变
         
@@ -1159,7 +1159,7 @@ class xmateModel_1_7:
             cog: 质心, 单位: m
             inertia: 惯量
         """
-    def setTcpCoor(self, f_t_ee: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ee_t_k: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)]) -> None:
+    def setTcpCoor(self, f_t_ee: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ee_t_k: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"]) -> None:
         """
         设置TCP工具，只在计算时使用，并不将参数传给机器人控制器，设置TCP后，正逆解结果和输入参数相应改变
         

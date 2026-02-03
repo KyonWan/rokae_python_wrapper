@@ -1,6 +1,7 @@
 from __future__ import annotations
+import typing
 import xCoreSDK_python
-__all__ = ['BaseEthercat', 'SDOData', 'SlaveInfo']
+__all__: list[str] = ['BaseEthercat', 'SDOData', 'SlaveInfo']
 class BaseEthercat:
     def GetSlaveCount(self, ec: dict) -> int:
         """
@@ -12,7 +13,7 @@ class BaseEthercat:
         Returns:
             int: 从站数量
         """
-    def GetSlaveInfo(self, slave_addr: int, ec: dict) -> ...:
+    def GetSlaveInfo(self, slave_addr: typing.SupportsInt, ec: dict) -> ...:
         """
         获取从站信息
         
@@ -23,7 +24,7 @@ class BaseEthercat:
         Returns:
             从站信息
         """
-    def GetSlaveState(self, slave_addr: int, ec: dict) -> int:
+    def GetSlaveState(self, slave_addr: typing.SupportsInt, ec: dict) -> int:
         """
         获取某个从站状态
         
@@ -44,7 +45,7 @@ class BaseEthercat:
         Returns:
             所有从站信息
         """
-    def ReadPDO(self, slave_addr: int, offset: int, size: int, data: list, ec: dict) -> bool:
+    def ReadPDO(self, slave_addr: typing.SupportsInt, offset: typing.SupportsInt, size: typing.SupportsInt, data: list, ec: dict) -> bool:
         """
         读PDO
         
@@ -58,7 +59,7 @@ class BaseEthercat:
         Returns:
             bool: 是否成功
         """
-    def ReadSDO(self, slave_addr: int, index: int, sub_index: int, length: int, data: list, over_time: int, ec: dict) -> bool:
+    def ReadSDO(self, slave_addr: typing.SupportsInt, index: typing.SupportsInt, sub_index: typing.SupportsInt, length: typing.SupportsInt, data: list, over_time: typing.SupportsInt, ec: dict) -> bool:
         """
         读SDO
                             
@@ -74,7 +75,7 @@ class BaseEthercat:
         Returns:
             bool: 是否成功
         """
-    def SetSlavesState(self, state: int, ec: dict) -> bool:
+    def SetSlavesState(self, state: typing.SupportsInt, ec: dict) -> bool:
         """
         从站全部切状态
         
@@ -85,7 +86,7 @@ class BaseEthercat:
         Returns:
             bool: 是否成功
         """
-    def WriteMultiSDO(self, slave_addr: int, SDO_data: list, ec: dict) -> bool:
+    def WriteMultiSDO(self, slave_addr: typing.SupportsInt, SDO_data: list, ec: dict) -> bool:
         """
         写多个SDO
         
@@ -97,7 +98,7 @@ class BaseEthercat:
         Returns:
             bool: 是否成功
         """
-    def WritePDO(self, slave_addr: int, offset: int, size: int, data: list, ec: dict) -> bool:
+    def WritePDO(self, slave_addr: typing.SupportsInt, offset: typing.SupportsInt, size: typing.SupportsInt, data: list, ec: dict) -> bool:
         """
         写PDO
         
@@ -111,7 +112,7 @@ class BaseEthercat:
         Returns:
             bool: 是否成功
         """
-    def WriteSDO(self, slave_addr: int, index: int, sub_index: int, length: int, data: list, over_time: int, ec: dict) -> bool:
+    def WriteSDO(self, slave_addr: typing.SupportsInt, index: typing.SupportsInt, sub_index: typing.SupportsInt, length: typing.SupportsInt, data: list, over_time: typing.SupportsInt, ec: dict) -> bool:
         """
         写SDO
         
@@ -134,24 +135,84 @@ class SDOData:
     SDO数据信息
     """
     data: list
-    index: int
-    length: int
-    over_time: int
-    print_data: int
-    sub_index: int
-    wait_time: int
     def __init__(self) -> None:
+        ...
+    @property
+    def index(self) -> int:
+        ...
+    @index.setter
+    def index(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def length(self) -> int:
+        ...
+    @length.setter
+    def length(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def over_time(self) -> int:
+        ...
+    @over_time.setter
+    def over_time(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def print_data(self) -> int:
+        ...
+    @print_data.setter
+    def print_data(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def sub_index(self) -> int:
+        ...
+    @sub_index.setter
+    def sub_index(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def wait_time(self) -> int:
+        ...
+    @wait_time.setter
+    def wait_time(self, arg0: typing.SupportsInt) -> None:
         ...
 class SlaveInfo:
     """
     机器人从站信息
     """
-    alStatus: int
-    productCode: int
-    reversionNumber: int
-    slaveAddr: int
-    slaveId: int
     slaveName: str
-    vendorId: int
     def __init__(self) -> None:
+        ...
+    @property
+    def alStatus(self) -> int:
+        ...
+    @alStatus.setter
+    def alStatus(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def productCode(self) -> int:
+        ...
+    @productCode.setter
+    def productCode(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def reversionNumber(self) -> int:
+        ...
+    @reversionNumber.setter
+    def reversionNumber(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def slaveAddr(self) -> int:
+        ...
+    @slaveAddr.setter
+    def slaveAddr(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def slaveId(self) -> int:
+        ...
+    @slaveId.setter
+    def slaveId(self, arg0: typing.SupportsInt) -> None:
+        ...
+    @property
+    def vendorId(self) -> int:
+        ...
+    @vendorId.setter
+    def vendorId(self, arg0: typing.SupportsInt) -> None:
         ...

@@ -11,7 +11,7 @@ exJointVel_m: 外部轴速度 [rad/s] 导轨[m/s] - Array6D 实际有效数据�
 exMotor_m: 外部轴电机位置 - Array6D 实际有效数据个数为外部轴数 
 """
 from __future__ import annotations
-__all__ = ['elbow_m', 'exJointPos_m', 'exJointVel_m', 'exMotor_m', 'jointPos_m', 'keypads', 'tcpPoseAbc_m', 'tcpPose_m']
+__all__: list[str] = ['elbow_m', 'exJointPos_m', 'exJointVel_m', 'exMotor_m', 'jointPos_m', 'keypads', 'tcpPoseAbc_m', 'tcpPose_m']
 elbow_m: str = 'psi_m'
 exJointPos_m: str = 'ex_q_m'
 exJointVel_m: str = 'ex_dq_m'

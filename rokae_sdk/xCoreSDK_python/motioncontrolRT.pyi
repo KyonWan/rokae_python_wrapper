@@ -1,13 +1,13 @@
 from __future__ import annotations
-import pybind11_stubgen.typing_ext
+import collections.abc
 import typing
 import xCoreSDK_python
-__all__ = ['PyRTmotioncontrol5', 'PyRTmotioncontrol6', 'PyRTmotioncontrol7']
+__all__: list[str] = ['PyRTmotioncontrol5', 'PyRTmotioncontrol6', 'PyRTmotioncontrol7']
 class PyRTmotioncontrol5:
     """
     用于在python中使用实时接口
     """
-    def MoveC(self, speed: float, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveC(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         MoveC指令，在到达target之前处于阻塞状态。如果运动中发生错误将停止阻塞状态并返回。
         
@@ -21,7 +21,7 @@ class PyRTmotioncontrol5:
             RealtimeParameterException: 点位错误, 无法计算出圆弧路径
             RealtimeMotionException: 机器人运动过程中发生错误
         """
-    def MoveJ(self, speed: float, start: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], target: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)]) -> None:
+    def MoveJ(self, speed: typing.SupportsFloat, start: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], target: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"]) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -30,7 +30,7 @@ class PyRTmotioncontrol5:
             start (List[double]): 起始关节角度，需要是机器人当前关节角度，否则可能造成下电。
             target (List[double])   机器人目标关节角度
         """
-    def MoveL(self, speed: float, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveL(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -59,7 +59,7 @@ class PyRTmotioncontrol5:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -67,7 +67,7 @@ class PyRTmotioncontrol5:
             factor (List[double]): 阻抗系数[ X, Y, Z, Rx, Ry, Rz], 最大值为 { 3000, 3000, 3000, 300, 300, 300 }, 单位: N/m, Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -75,7 +75,7 @@ class PyRTmotioncontrol5:
             torque (List[double]): 笛卡尔空间末端期望力, 允许的范围为 { ±60, ±60, ±60, ±30, ±30, ±30 }, 单位: N, N·m
             ec (dict): 错误码输出
         """
-    def setCartesianLimit(self, lengths: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setCartesianLimit(self, lengths: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置笛卡尔空间运动区域，超过设置区域运动会停止。非力控虚拟墙。若机器人末端或TCP末端超过安全区域，电机同样会做下电处理。
         
@@ -84,7 +84,7 @@ class PyRTmotioncontrol5:
             frame: 安全区域长方体中心相对于基坐标系位姿
             ec (dict): 错误码输出
         """
-    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置碰撞检测阈值。
             
@@ -99,15 +99,15 @@ class PyRTmotioncontrol5:
             ec (dict): 错误码输出
         """
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
-    def setControlLoopCar(self, callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopCar(self, callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -116,7 +116,7 @@ class PyRTmotioncontrol5:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopJoi(self, callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopJoi(self, callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -125,7 +125,7 @@ class PyRTmotioncontrol5:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopTor(self, callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopTor(self, callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -134,7 +134,7 @@ class PyRTmotioncontrol5:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setEndEffectorFrame(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setEndEffectorFrame(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置末端执行器相对于机器人法兰的位姿，设置TCP后控制器会保存配置，机器人重启后恢复默认设置。
         
@@ -142,7 +142,7 @@ class PyRTmotioncontrol5:
             frame (CartesianPosition): 末端执行器坐标系相对于法兰坐标系的齐次矩阵，单位: rad, m
             ec (dict): 错误码输出
         """
-    def setFcCoor(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], type: xCoreSDK_python.FrameType, ec: dict) -> None:
+    def setFcCoor(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], type: xCoreSDK_python.FrameType, ec: dict) -> None:
         """
         设置机器人力控坐标系
         
@@ -154,7 +154,7 @@ class PyRTmotioncontrol5:
                 3) 路径坐标系 FrameType::path (力控任务坐标系需要跟踪轨迹变化的过程)
             ec (dict): 错误码输出
         """
-    def setFilterFrequency(self, jointFrequency: float, cartesianFrequency: float, torqueFrequency: float, ec: dict) -> None:
+    def setFilterFrequency(self, jointFrequency: typing.SupportsFloat, cartesianFrequency: typing.SupportsFloat, torqueFrequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置机器人控制器的滤波截止频率，用来平滑指令。允许的范围: 1 ~ 1000Hz, 建议设置为10 ~ 100Hz。
         
@@ -164,7 +164,7 @@ class PyRTmotioncontrol5:
             torqueFrequency: 关节力矩的滤波截止频率，单位: Hz
             ec: 错误码
         """
-    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: float) -> bool:
+    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: typing.SupportsFloat) -> bool:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -172,7 +172,7 @@ class PyRTmotioncontrol5:
             limit_rate (bool): true - 限幅开启
             cutoff_frequency (double): 截止频率。范围是0 ~ 1000Hz，建议10~100Hz.
         """
-    def setJointImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(5)], ec: dict) -> None:
+    def setJointImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(5)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -188,7 +188,7 @@ class PyRTmotioncontrol5:
             load: 负载信息
             ec (dict): 错误码输出
         """
-    def setTorqueFilterCutOffFrequency(self, frequency: float, ec: dict) -> None:
+    def setTorqueFilterCutOffFrequency(self, frequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置滤波参数
         
@@ -222,7 +222,7 @@ class PyRTmotioncontrol6:
     """
     用于在python中使用实时接口
     """
-    def MoveC(self, speed: float, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveC(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         MoveC指令，在到达target之前处于阻塞状态。如果运动中发生错误将停止阻塞状态并返回。
         
@@ -236,7 +236,7 @@ class PyRTmotioncontrol6:
             RealtimeParameterException: 点位错误, 无法计算出圆弧路径
             RealtimeMotionException: 机器人运动过程中发生错误
         """
-    def MoveJ(self, speed: float, start: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], target: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)]) -> None:
+    def MoveJ(self, speed: typing.SupportsFloat, start: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], target: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"]) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -245,7 +245,7 @@ class PyRTmotioncontrol6:
             start (List[double]): 起始关节角度，需要是机器人当前关节角度，否则可能造成下电。
             target (List[double])   机器人目标关节角度
         """
-    def MoveL(self, speed: float, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveL(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -274,7 +274,7 @@ class PyRTmotioncontrol6:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -282,7 +282,7 @@ class PyRTmotioncontrol6:
             factor (List[double]): 阻抗系数[ X, Y, Z, Rx, Ry, Rz], 最大值为 { 3000, 3000, 3000, 300, 300, 300 }, 单位: N/m, Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -290,7 +290,7 @@ class PyRTmotioncontrol6:
             torque (List[double]): 笛卡尔空间末端期望力, 允许的范围为 { ±60, ±60, ±60, ±30, ±30, ±30 }, 单位: N, N·m
             ec (dict): 错误码输出
         """
-    def setCartesianLimit(self, lengths: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setCartesianLimit(self, lengths: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置笛卡尔空间运动区域，超过设置区域运动会停止。非力控虚拟墙。若机器人末端或TCP末端超过安全区域，电机同样会做下电处理。
         
@@ -299,7 +299,7 @@ class PyRTmotioncontrol6:
             frame: 安全区域长方体中心相对于基坐标系位姿
             ec (dict): 错误码输出
         """
-    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置碰撞检测阈值。
             
@@ -314,15 +314,15 @@ class PyRTmotioncontrol6:
             ec (dict): 错误码输出
         """
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
-    def setControlLoopCar(self, callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopCar(self, callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -331,7 +331,7 @@ class PyRTmotioncontrol6:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopJoi(self, callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopJoi(self, callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -340,7 +340,7 @@ class PyRTmotioncontrol6:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopTor(self, callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopTor(self, callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -349,7 +349,7 @@ class PyRTmotioncontrol6:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setEndEffectorFrame(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setEndEffectorFrame(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置末端执行器相对于机器人法兰的位姿，设置TCP后控制器会保存配置，机器人重启后恢复默认设置。
         
@@ -357,7 +357,7 @@ class PyRTmotioncontrol6:
             frame (CartesianPosition): 末端执行器坐标系相对于法兰坐标系的齐次矩阵，单位: rad, m
             ec (dict): 错误码输出
         """
-    def setFcCoor(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], type: xCoreSDK_python.FrameType, ec: dict) -> None:
+    def setFcCoor(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], type: xCoreSDK_python.FrameType, ec: dict) -> None:
         """
         设置机器人力控坐标系
         
@@ -369,7 +369,7 @@ class PyRTmotioncontrol6:
                 3) 路径坐标系 FrameType::path (力控任务坐标系需要跟踪轨迹变化的过程)
             ec (dict): 错误码输出
         """
-    def setFilterFrequency(self, jointFrequency: float, cartesianFrequency: float, torqueFrequency: float, ec: dict) -> None:
+    def setFilterFrequency(self, jointFrequency: typing.SupportsFloat, cartesianFrequency: typing.SupportsFloat, torqueFrequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置机器人控制器的滤波截止频率，用来平滑指令。允许的范围: 1 ~ 1000Hz, 建议设置为10 ~ 100Hz。
         
@@ -379,7 +379,7 @@ class PyRTmotioncontrol6:
             torqueFrequency: 关节力矩的滤波截止频率，单位: Hz
             ec: 错误码
         """
-    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: float) -> bool:
+    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: typing.SupportsFloat) -> bool:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -387,7 +387,7 @@ class PyRTmotioncontrol6:
             limit_rate (bool): true - 限幅开启
             cutoff_frequency (double): 截止频率。范围是0 ~ 1000Hz，建议10~100Hz.
         """
-    def setJointImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setJointImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -403,7 +403,7 @@ class PyRTmotioncontrol6:
             load: 负载信息
             ec (dict): 错误码输出
         """
-    def setTorqueFilterCutOffFrequency(self, frequency: float, ec: dict) -> None:
+    def setTorqueFilterCutOffFrequency(self, frequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置滤波参数
         
@@ -437,7 +437,7 @@ class PyRTmotioncontrol7:
     """
     用于在python中使用实时接口
     """
-    def MoveC(self, speed: float, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveC(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, aux: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         MoveC指令，在到达target之前处于阻塞状态。如果运动中发生错误将停止阻塞状态并返回。
         
@@ -451,7 +451,7 @@ class PyRTmotioncontrol7:
             RealtimeParameterException: 点位错误, 无法计算出圆弧路径
             RealtimeMotionException: 机器人运动过程中发生错误
         """
-    def MoveJ(self, speed: float, start: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], target: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]) -> None:
+    def MoveJ(self, speed: typing.SupportsFloat, start: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], target: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"]) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -460,7 +460,7 @@ class PyRTmotioncontrol7:
             start (List[double]): 起始关节角度，需要是机器人当前关节角度，否则可能造成下电。
             target (List[double])   机器人目标关节角度
         """
-    def MoveL(self, speed: float, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
+    def MoveL(self, speed: typing.SupportsFloat, start: xCoreSDK_python.CartesianPosition, target: xCoreSDK_python.CartesianPosition) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -489,7 +489,7 @@ class PyRTmotioncontrol7:
         Args:
             ec (dict): 错误码输出
         """
-    def setCartesianImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -497,7 +497,7 @@ class PyRTmotioncontrol7:
             factor (List[double]): 阻抗系数[ X, Y, Z, Rx, Ry, Rz], 最大值为 { 3000, 3000, 3000, 300, 300, 300 }, 单位: N/m, Nm/rad
             ec (dict): 错误码输出
         """
-    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(6)], ec: dict) -> None:
+    def setCartesianImpedanceDesiredTorque(self, torque: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(6)"], ec: dict) -> None:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -505,7 +505,7 @@ class PyRTmotioncontrol7:
             torque (List[double]): 笛卡尔空间末端期望力, 允许的范围为 { ±60, ±60, ±60, ±30, ±30, ±30 }, 单位: N, N·m
             ec (dict): 错误码输出
         """
-    def setCartesianLimit(self, lengths: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(3)], frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setCartesianLimit(self, lengths: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(3)"], frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置笛卡尔空间运动区域，超过设置区域运动会停止。非力控虚拟墙。若机器人末端或TCP末端超过安全区域，电机同样会做下电处理。
         
@@ -514,7 +514,7 @@ class PyRTmotioncontrol7:
             frame: 安全区域长方体中心相对于基坐标系位姿
             ec (dict): 错误码输出
         """
-    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setCollisionBehaviour(self, torqueThresholds: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置碰撞检测阈值。
             
@@ -529,15 +529,15 @@ class PyRTmotioncontrol7:
             ec (dict): 错误码输出
         """
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
     @typing.overload
-    def setControlLoop(self: ..., callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoop(self: ..., callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         ...
-    def setControlLoopCar(self, callback: typing.Callable[[], xCoreSDK_python.CartesianPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopCar(self, callback: collections.abc.Callable[[], xCoreSDK_python.CartesianPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -546,7 +546,7 @@ class PyRTmotioncontrol7:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopJoi(self, callback: typing.Callable[[], xCoreSDK_python.JointPosition], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopJoi(self, callback: collections.abc.Callable[[], xCoreSDK_python.JointPosition], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -555,7 +555,7 @@ class PyRTmotioncontrol7:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setControlLoopTor(self, callback: typing.Callable[[], xCoreSDK_python.Torque], priority: int = 0, useStateDataInLoop: bool = False) -> None:
+    def setControlLoopTor(self, callback: collections.abc.Callable[[], xCoreSDK_python.Torque], priority: typing.SupportsInt = 0, useStateDataInLoop: bool = False) -> None:
         """
         开始执行回调函数。
         
@@ -564,7 +564,7 @@ class PyRTmotioncontrol7:
             priority (int): 任务优先级, 0为不指定。此参数仅当使用实时操作系统时生效，若无法设置会打印控制台错误信息。
             useStateDataInLoop (bool): 是否需要在周期内读取状态数据。
         """
-    def setEndEffectorFrame(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], ec: dict) -> None:
+    def setEndEffectorFrame(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], ec: dict) -> None:
         """
         设置末端执行器相对于机器人法兰的位姿，设置TCP后控制器会保存配置，机器人重启后恢复默认设置。
         
@@ -572,7 +572,7 @@ class PyRTmotioncontrol7:
             frame (CartesianPosition): 末端执行器坐标系相对于法兰坐标系的齐次矩阵，单位: rad, m
             ec (dict): 错误码输出
         """
-    def setFcCoor(self, frame: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(16)], type: xCoreSDK_python.FrameType, ec: dict) -> None:
+    def setFcCoor(self, frame: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(16)"], type: xCoreSDK_python.FrameType, ec: dict) -> None:
         """
         设置机器人力控坐标系
         
@@ -584,7 +584,7 @@ class PyRTmotioncontrol7:
                 3) 路径坐标系 FrameType::path (力控任务坐标系需要跟踪轨迹变化的过程)
             ec (dict): 错误码输出
         """
-    def setFilterFrequency(self, jointFrequency: float, cartesianFrequency: float, torqueFrequency: float, ec: dict) -> None:
+    def setFilterFrequency(self, jointFrequency: typing.SupportsFloat, cartesianFrequency: typing.SupportsFloat, torqueFrequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置机器人控制器的滤波截止频率，用来平滑指令。允许的范围: 1 ~ 1000Hz, 建议设置为10 ~ 100Hz。
         
@@ -594,7 +594,7 @@ class PyRTmotioncontrol7:
             torqueFrequency: 关节力矩的滤波截止频率，单位: Hz
             ec: 错误码
         """
-    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: float) -> bool:
+    def setFilterLimit(self, limit_rate: bool, cutoff_frequency: typing.SupportsFloat) -> bool:
         """
         设置末端期望力, 在笛卡尔空间阻抗运动时生效。
         
@@ -602,7 +602,7 @@ class PyRTmotioncontrol7:
             limit_rate (bool): true - 限幅开启
             cutoff_frequency (double): 截止频率。范围是0 ~ 1000Hz，建议10~100Hz.
         """
-    def setJointImpedance(self, factor: typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)], ec: dict) -> None:
+    def setJointImpedance(self, factor: typing.Annotated[collections.abc.Sequence[typing.SupportsFloat], "FixedSize(7)"], ec: dict) -> None:
         """
         设置笛卡尔空间阻抗控制系数, 笛卡尔阻抗运动时生效。
         
@@ -618,7 +618,7 @@ class PyRTmotioncontrol7:
             load: 负载信息
             ec (dict): 错误码输出
         """
-    def setTorqueFilterCutOffFrequency(self, frequency: float, ec: dict) -> None:
+    def setTorqueFilterCutOffFrequency(self, frequency: typing.SupportsFloat, ec: dict) -> None:
         """
         设置滤波参数
         

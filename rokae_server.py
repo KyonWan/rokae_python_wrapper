@@ -22,6 +22,7 @@ from scipy.spatial.transform import Rotation as R
 
 from .grippers.dahuan_gripper_server import DahuanGripperServer
 from .grippers.linkerhand_v10_server import LinkerhandV10Server
+from .grippers.gripper_server import GripperServer
 from .rokae_sdk import xCoreSDK_python as rokae_sdk_api
 from .rokae_sdk.xCoreSDK_python import (
     CartesianPosition,
@@ -429,7 +430,7 @@ class RokaeServer:
 
     def _update_proprioceptive_data(self) -> None:
         """更新本体感知数据（关节角度、位置、速度等）"""
-        # self.robot.updateRobotState(timedelta(milliseconds=1)) # todo: 确定是否需要删除
+        self.robot.updateRobotState(timedelta(milliseconds=1)) # todo: 确定是否需要删除
 
         # 获取状态数据
         self.robot.getStateData("q_m", self.__joint_pos_feedback, self.joint_num)  # rad
@@ -603,9 +604,8 @@ class RokaeServer:
                 f"笛卡尔速度数组长度应为 6，当前长度: {target_cart_vel.shape[0]}"
             )
 
-        with self.lock:
-            self.__last_vel_cmd_time = 0.0
-            self.target_cart_vel = np.array(target_cart_vel, dtype=np.float64)
+        self.__last_vel_cmd_time = 0.0
+        self.target_cart_vel = np.array(target_cart_vel, dtype=np.float64)
 
     def _joint_vel_saturate(
         self,
@@ -701,7 +701,7 @@ class RokaeServer:
 
 def create_flask_app(
     rokae_server: RokaeServer,
-    gripper_server: Union[LinkerhandV10Server, DahuanGripperServer],
+    gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, GripperServer],
 ) -> Flask:
     """创建 Flask 应用
     
@@ -855,9 +855,9 @@ def create_flask_app(
         requested = quantities.split(",")
 
         quantity_map: Dict[str, List[float]] = {
-            "joint_pos_cmd": rokae_server.joint_pos_cmd.tolist(),
+            "joint_pos_cmd": rokae_server.joint_pos_feedback.tolist(),
             "cart_pos_cmd": rokae_server.cart_pos_feedback.tolist(), # todo: 需要修改
-            "gripper_pos": [0.0 if gripper_server is None else gripper_server.binary_gripper_pose],
+            "gripper_pos": [gripper_server.binary_gripper_pose],
         }
 
         result: Dict[str, List[float]] = {}
@@ -952,7 +952,7 @@ if __name__ == "__main__":
     elif args.end_effector == "dahuan_gripper":
         gripper_server = DahuanGripperServer(rokae_server.robot, rokae_server.ec)
     elif args.end_effector == "none":
-        gripper_server = None
+        gripper_server = GripperServer()
     else:
         raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
 

@@ -24,6 +24,7 @@ dependencies = [
     "flask",
     "pyzmq",
     "msgpack",
+    "scipy",
 ]
 
 [tool.setuptools.packages.find]

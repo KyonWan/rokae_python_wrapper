@@ -19,6 +19,7 @@ import zmq
 
 from .grippers.dahuan_gripper_server import DahuanGripperServer
 from .grippers.linkerhand_v10_server import LinkerhandV10Server
+from .grippers.gripper_server import GripperServer
 from .rokae_server import RokaeServer
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ class RokaeZmqServer:
     def __init__(
         self,
         rokae_server: RokaeServer,
-        gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, None],
+        gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, GripperServer],
         port: int = 5555,
         transport: str = "tcp",
         bind_address: Optional[str] = None,
@@ -182,13 +183,9 @@ class RokaeZmqServer:
                     quantities = quantities.split(",")
                 
                 quantity_map: Dict[str, List[float]] = {
-                    "joint_pos_cmd": self.rokae_server.joint_pos_cmd.tolist(),
+                    "joint_pos_cmd": self.rokae_server.joint_pos_feedback.tolist(),
                     "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
-                    "gripper_pos": [
-                        0.0
-                        if self.gripper_server is None
-                        else self.gripper_server.binary_gripper_pose
-                    ],
+                    "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
                 
                 result: Dict[str, List[float]] = {}
@@ -201,6 +198,38 @@ class RokaeZmqServer:
                         }
                     result[q] = quantity_map[q]
                 
+                return {"success": True, "result": result}
+            
+            elif method == "send_action_and_get_state":
+                # 一次 RPC 完成 set_target + 可选 gripper + get_state，减少往返次数
+                action_type = params.get("action_type")  # "joint_pos" | "cart_pos" | "cart_vel"
+                action_value = params.get("action_value")  # list of floats
+                gripper_pos = params.get("gripper_pos")  # 0 or 1 or None
+                quantities = params.get("quantities", ["joint_pos_cmd", "gripper_pos"])
+                if isinstance(quantities, str):
+                    quantities = quantities.split(",")
+                if action_value is not None:
+                    arr = np.array(action_value, dtype=np.float64)
+                    if action_type == "joint_pos":
+                        self.rokae_server.set_target_joint_pos(arr)
+                    elif action_type == "cart_pos":
+                        self.rokae_server.set_target_cart_pos(arr)
+                    elif action_type == "cart_vel":
+                        self.rokae_server.set_target_cart_vel(arr)
+                    else:
+                        return {"success": False, "error": f"Invalid action_type: {action_type}"}
+                if gripper_pos is not None:
+                    if self.gripper_server is not None:
+                        if gripper_pos >= 0.5:
+                            self.gripper_server.open()
+                        else:
+                            self.gripper_server.close()
+                quantity_map: Dict[str, List[float]] = {
+                    "joint_pos_cmd": self.rokae_server.joint_pos_feedback.tolist(),
+                    "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
+                    "gripper_pos": [self.gripper_server.binary_gripper_pose],
+                }
+                result = {q: quantity_map[q] for q in quantities if q in quantity_map}
                 return {"success": True, "result": result}
             
             else:

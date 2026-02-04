@@ -88,15 +88,32 @@ def detect_spacemouse_devices():
     """检测所有可用的SpaceMouse设备"""
     print("\n正在检测SpaceMouse设备...")
     try:
-        devices = pyspacemouse.list_devices()
-        if not devices:
-            print("未检测到任何SpaceMouse设备")
-            return []
+        # 尝试使用 pyspacemouse 的 API 检测设备
+        try:
+            connected = pyspacemouse.get_connected_devices()
+            if connected:
+                print(f"检测到 {len(connected)} 个已连接的SpaceMouse设备: {connected}")
+        except:
+            pass
         
-        print(f"检测到 {len(devices)} 个设备:")
-        for i, device in enumerate(devices):
-            print(f"  设备索引 {i}: {device}")
-        return list(range(len(devices)))
+        # 尝试打开设备索引 0-4 来检测可用设备
+        available_indices = []
+        for idx in range(5):  # 尝试索引 0-4
+            try:
+                device = pyspacemouse.open(device_index=idx, nonblocking=True)
+                if device is not None:
+                    available_indices.append(idx)
+                    device.close()
+            except:
+                pass
+        
+        if available_indices:
+            print(f"找到 {len(available_indices)} 个可用设备索引: {available_indices}")
+            return available_indices
+        else:
+            print("未检测到任何可用的SpaceMouse设备")
+            print("将尝试使用默认索引 0 和 1")
+            return [0, 1]
     except Exception as e:
         print(f"检测设备时出错: {e}")
         print("将尝试使用默认索引 0 和 1")
@@ -118,8 +135,8 @@ def test_device_independence(device_indices):
     for idx in device_indices:
         try:
             device = pyspacemouse.open(
-                DeviceNumber=idx,
-                set_nonblocking_loop=True,
+                device_index=idx,
+                nonblocking=True,
             )
             if device is not None:
                 devices[idx] = device
@@ -130,7 +147,10 @@ def test_device_independence(device_indices):
     if len(devices) < 2:
         print("  无法测试独立性：需要至少2个可打开的设备")
         for device in devices.values():
-            del device
+            try:
+                device.close()
+            except:
+                pass
         return list(devices.keys())
     
     # 读取几次数据来检测设备是否独立
@@ -185,7 +205,10 @@ def test_device_independence(device_indices):
     
     # 清理设备
     for device in devices.values():
-        del device
+        try:
+            device.close()
+        except:
+            pass
     
     return independent_devices
 
@@ -196,8 +219,8 @@ def test_single_device(device_index, device_name="设备"):
     try:
         # 尝试打开设备
         device = pyspacemouse.open(
-            DeviceNumber=device_index,
-            set_nonblocking_loop=True,
+            device_index=device_index,
+            nonblocking=True,
         )
         if device is None:
             print("✗ 无法打开")
@@ -210,9 +233,8 @@ def test_single_device(device_index, device_name="设备"):
         else:
             print("✓ 可以打开 (但当前无数据)")
         
-        # 注意：pyspacemouse可能没有显式的close方法
-        # 设备会在程序退出时自动关闭，或者通过删除引用
-        del device
+        # 关闭设备
+        device.close()
         return True
         
     except Exception as e:
@@ -335,8 +357,8 @@ def identify_device_by_movement(device_indices, device_name):
     for idx in device_indices:
         try:
             device = pyspacemouse.open(
-                DeviceNumber=idx,
-                set_nonblocking_loop=True,
+                device_index=idx,
+                nonblocking=True,
             )
             if device is not None:
                 devices[idx] = device
@@ -369,7 +391,10 @@ def identify_device_by_movement(device_indices, device_name):
     
     # 清理设备
     for device in devices.values():
-        del device
+        try:
+            device.close()
+        except:
+            pass
     
     if detected_idx is not None and max_movement > 0.1:
         print(f"✓ 检测到设备索引 {detected_idx} 正在移动")

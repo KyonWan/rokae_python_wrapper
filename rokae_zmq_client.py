@@ -59,13 +59,39 @@ class RokaeZmqClient:
         # 连接到服务器
         self.socket.connect(address)
         logger.debug(f"RokaeZmqClient connected to {address}")
+
+    def _reconnect(self) -> None:
+        """重建套接字并重新连接。
+        ZMQ REQ 要求严格的一发一收；若某次请求在 send 后失败（recv 超时或连接断开），
+        套接字会停留在「等待 recv」状态，下次 send 会触发 EFSM。
+        在发生此类失败后调用本方法，使后续请求从干净状态开始。
+        """
+        if self.socket is not None:
+            try:
+                self.socket.close()
+            except Exception:
+                pass
+            self.socket = None
+        self.socket = self.context.socket(zmq.REQ)
+        self.socket.setsockopt(zmq.LINGER, 0)
+        self.socket.setsockopt(zmq.RCVTIMEO, self.timeout_ms)
+        self.socket.setsockopt(zmq.SNDTIMEO, self.timeout_ms)
+        self.socket.connect(self.address)
+        logger.debug(f"RokaeZmqClient reconnected to {self.address}")
     
-    def _request(self, method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _request(
+        self,
+        method: str,
+        params: Optional[Dict[str, Any]] = None,
+        timeout_seconds: Optional[float] = None,
+    ) -> Dict[str, Any]:
         """发送请求并接收响应
         
         Args:
             method: 方法名
             params: 参数字典
+            timeout_seconds: 可选，本次请求的超时时间（秒）。不传则使用默认 timeout（如 1s）。
+                            用于耗时较长的操作（如 reset_position）。
         
         Returns:
             响应数据字典
@@ -76,40 +102,42 @@ class RokaeZmqClient:
         if params is None:
             params = {}
         
-        # 构建请求
         request_data = {
             "method": method,
             "params": params,
         }
         
+        if timeout_seconds is not None:
+            timeout_ms = int(timeout_seconds * 1000)
+            self.socket.setsockopt(zmq.RCVTIMEO, timeout_ms)
+            self.socket.setsockopt(zmq.SNDTIMEO, timeout_ms)
+        
         try:
-            # 序列化请求
             request_bytes = msgpack.packb(request_data, use_bin_type=True)
-            
-            # 发送请求
             self.socket.send(request_bytes)
-            
-            # 接收响应
             response_bytes = self.socket.recv()
-            
-            # 反序列化响应
             response_data = msgpack.unpackb(response_bytes, raw=False)
-            
-            # 检查是否有错误
             if not response_data.get("success", False):
                 error = response_data.get("error", "Unknown error")
                 raise RokaeZmqClientError(f"{method} failed: {error}")
-            
             return response_data.get("result")
-        
         except zmq.Again:
-            raise RokaeZmqClientError(f"{method} timeout after {self.timeout_seconds}s")
+            self._reconnect()
+            used = timeout_seconds if timeout_seconds is not None else self.timeout_seconds
+            raise RokaeZmqClientError(f"{method} timeout after {used}s")
+        except zmq.ZMQError as e:
+            self._reconnect()
+            raise RokaeZmqClientError(f"{method} failed: {e}") from e
         except msgpack.exceptions.ExtraData as e:
             raise RokaeZmqClientError(f"{method} received invalid data: {e}")
         except Exception as e:
             if isinstance(e, RokaeZmqClientError):
                 raise
             raise RokaeZmqClientError(f"{method} failed: {e}") from e
+        finally:
+            if timeout_seconds is not None and self.socket is not None:
+                self.socket.setsockopt(zmq.RCVTIMEO, self.timeout_ms)
+                self.socket.setsockopt(zmq.SNDTIMEO, self.timeout_ms)
     
     def is_in_realtime_loop(self) -> bool:
         """检查是否在实时控制循环中
@@ -190,9 +218,40 @@ class RokaeZmqClient:
         
         return result
     
-    def reset_position(self) -> None:
-        """重置机器人到拖拽位姿"""
-        self._request("reset_position")
+    def send_action_and_get_state(
+        self,
+        action_type: str,
+        action_value: np.ndarray,
+        gripper_pos: Optional[float] = None,
+        quantities: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """一次 RPC 完成 set_target + 可选夹爪 + get_state，减少往返延迟。
+        
+        Args:
+            action_type: "joint_pos" | "cart_pos" | "cart_vel"
+            action_value: 对应的目标数组
+            gripper_pos: 0 或 1，None 表示不改变夹爪
+            quantities: 要返回的状态量，默认 ["joint_pos_cmd", "gripper_pos"]
+        
+        Returns:
+            状态字典，包含 quantities 中的项
+        """
+        params: Dict[str, Any] = {
+            "action_type": action_type,
+            "action_value": action_value.tolist(),
+        }
+        if gripper_pos is not None:
+            params["gripper_pos"] = float(gripper_pos)
+        if quantities is not None:
+            params["quantities"] = quantities
+        result = self._request("send_action_and_get_state", params)
+        if result is None:
+            raise RokaeZmqClientError("send_action_and_get_state returned None")
+        return result
+    
+    def reset_position(self, timeout_seconds: float = 30.0) -> None:
+        """重置机器人到拖拽位姿（耗时可长达数秒，使用较长超时）"""
+        self._request("reset_position", timeout_seconds=timeout_seconds)
     
     def close(self):
         """关闭客户端连接"""

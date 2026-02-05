@@ -8,30 +8,26 @@ class LinkerhandV10Server(GripperServer):
     """灵心巧手V10控制服务器
     上层接口仍然是0/1状态（0=闭合，1=张开），底层自动转换为10个关节角度并下发
     """
-    def __init__(self, rokae_robot, ec, arm_side="right"):
+    def __init__(self, rokae_robot, ec, slave_addr: int = 0x27):
         """
         初始化灵巧手服务器
 
         Args:
             rokae_robot: Rokae机器人对象
             ec: 错误码字典
-            arm_side: 手臂侧，"left"或"right"，默认为"right"
+            slave_addr: Modbus从机地址（十六进制），默认0x27（右臂），左臂使用0x28
         """
         super().__init__()
         self.ec = ec
         self.robot = rokae_robot
-        self.arm_side = arm_side
 
         # 灵巧手配置：张开和闭合状态的关节角度（10个关节，每个值0-255）
         # 参考 cr_record_linkerhand_teleprocess.py 中的配置
         self.open_angles = [170, 120, 230, 230, 230, 230, 128, 128, 128, 60]  # 张开状态
         self.close_angles = [120, 120, 90, 90, 90, 230, 128, 128, 128, 60]  # 闭合状态
 
-        # 灵巧手Modbus配置：根据左右手设置不同的从机地址
-        if arm_side == "left":
-            self.slave_addr = 0x28  # 左手从机地址
-        else:
-            self.slave_addr = 0x27  # 右手从机地址（默认）
+        # 灵巧手Modbus配置
+        self.slave_addr = slave_addr
         self.start_addr = 0x0000       # 起始地址
         self.kMaxChunk = 3             # 每次最多写入3个寄存器
 

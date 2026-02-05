@@ -335,3 +335,129 @@ class RokaeZmqServer:
     def __exit__(self, exc_type, exc_val, exc_tb):
         """上下文管理器出口"""
         self.stop()
+
+
+if __name__ == "__main__":
+    import argparse
+    import platform
+    import time
+    from math import pi as M_PI
+
+    parser = argparse.ArgumentParser(description="Rokae Robot ZMQ Server")
+    parser.add_argument(
+        "--robot_ip",
+        type=str,
+        default="192.168.21.10",
+        help="Robot IP address",
+    )
+    parser.add_argument(
+        "--host_ip",
+        type=str,
+        default="192.168.21.1",
+        help="Host IP address",
+    )
+    parser.add_argument(
+        "--zmq_port",
+        type=int,
+        default=5555,
+        help="ZMQ server port. Use 5555 for left arm, 5556 for right arm",
+    )
+    parser.add_argument(
+        "--joint_num",
+        type=int,
+        default=7,
+        choices=[6, 7],
+        help="Number of joints (6 or 7)",
+    )
+    parser.add_argument(
+        "--end_effector",
+        type=str,
+        default="none",
+        choices=["linkerhand_v10", "dahuan_gripper", "none"],
+        help="End effector type",
+    )
+    parser.add_argument(
+        "--zmq_transport",
+        type=str,
+        default="tcp",
+        choices=["tcp", "ipc"],
+        help="ZMQ transport protocol: 'tcp' for network, 'ipc' for local (faster, Unix/Linux only)",
+    )
+    parser.add_argument(
+        "--q_drag",
+        type=str,
+        required=True,
+        help="Drag pose (joint angles in degrees, comma-separated). Required. "
+             "Example for 7-DOF: '-70,34,-64,105,50,0,-10'",
+    )
+    parser.add_argument(
+        "--gripper_slave_addr",
+        type=str,
+        default=None,
+        help="Gripper Modbus slave address (hex format, e.g., '0x27' or '0x28'). "
+             "Only used for linkerhand_v10 gripper. Default: 0x27",
+    )
+
+    args = parser.parse_args()
+
+    # 解析拖拽位姿（必需参数）
+    q_drag = np.array([float(x.strip()) * M_PI / 180 for x in args.q_drag.split(",")], dtype=np.float64)
+
+    logger.info(
+        f"启动Rokae服务器: 机器人IP={args.robot_ip}, "
+        f"主机IP={args.host_ip}, ZMQ端口={args.zmq_port}, "
+        f"关节数={args.joint_num}"
+    )
+
+    rokae_server = RokaeServer(
+        args.robot_ip, args.host_ip, args.joint_num, q_drag=q_drag
+    )
+
+    # 创建夹爪服务器
+    if args.end_effector == "linkerhand_v10":
+        gripper_slave_addr = 0x27  # 默认值
+        if args.gripper_slave_addr is not None:
+            try:
+                gripper_slave_addr = int(args.gripper_slave_addr, 16)
+            except ValueError:
+                logger.error(f"无效的从机地址格式: {args.gripper_slave_addr}")
+                raise
+        
+        gripper_server = LinkerhandV10Server(
+            rokae_server.robot, rokae_server.ec, slave_addr=gripper_slave_addr
+        )
+    elif args.end_effector == "dahuan_gripper":
+        gripper_server = DahuanGripperServer(rokae_server.robot, rokae_server.ec)
+    elif args.end_effector == "none":
+        gripper_server = GripperServer()
+    else:
+        raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
+
+    # 启动 ZMQ 服务器
+    zmq_port = args.zmq_port
+    # Windows 上 IPC 不支持，自动回退到 TCP
+    zmq_transport = args.zmq_transport
+    if zmq_transport == "ipc" and platform.system() == "Windows":
+        logger.warning(f"IPC transport is not supported on Windows. Using TCP on 127.0.0.1:{zmq_port} instead.")
+        zmq_transport = "tcp"
+
+    zmq_server = RokaeZmqServer(
+        rokae_server=rokae_server,
+        gripper_server=gripper_server,
+        port=zmq_port,
+        transport=zmq_transport,
+    )
+    zmq_server.start()
+    
+    if zmq_transport == "tcp":
+        logger.info(f"RokaeZmqServer running on tcp://127.0.0.1:{zmq_port}")
+    else:  # ipc (Unix/Linux only)
+        logger.info(f"RokaeZmqServer running on ipc:///tmp/rokae_server_{zmq_port}")
+
+    # 保持主线程运行
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        logger.info("Shutting down...")
+        zmq_server.stop()

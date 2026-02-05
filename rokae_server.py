@@ -5,9 +5,7 @@
 
 from __future__ import annotations
 
-import argparse
 import logging
-import platform
 import time
 from dataclasses import dataclass
 from datetime import timedelta
@@ -17,7 +15,6 @@ from threading import Lock
 from typing import Callable, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
-from flask import Flask, jsonify, request
 from scipy.spatial.transform import Rotation as R
 
 from .grippers.dahuan_gripper_server import DahuanGripperServer
@@ -54,12 +51,6 @@ def T_to_pose(T: np.ndarray, degrees: bool = False) -> np.ndarray:
 logger = logging.getLogger(__name__)
 
 
-class ArmSide(str, Enum):
-    """手臂侧枚举"""
-    LEFT = "left"
-    RIGHT = "right"
-
-
 class CallbackMode(str, Enum):
     """回调模式枚举"""
     CART_POS = "cart_pos"
@@ -88,7 +79,6 @@ class RokaeServer:
         robot_ip: 机器人 IP 地址
         host_ip: 主机 IP 地址
         joint_num: 关节数量（6 或 7）
-        arm_side: 手臂侧（"left" 或 "right"）
         q: 当前关节角度（弧度，numpy array）
         q_cmd: 关节角度命令（弧度，numpy array）
         dq: 关节速度（弧度/秒，numpy array）
@@ -104,23 +94,6 @@ class RokaeServer:
     MAX_LINEAR_VEL: float = 0.2  # 最大线速度（米/秒）
     MAX_ANGULAR_VEL: float = 0.5  # 最大角速度（弧度/秒）
     MAX_JOINT_VEL: float = M_PI / 2  # 最大关节速度（弧度/秒）
-
-    # 6轴机器人拖拽位姿（弧度）
-    DRAG_POSE_6DOF: np.ndarray = np.array(
-        [M_PI / 3, M_PI / 6, -M_PI / 2, 0.0, -M_PI / 3, M_PI],
-        dtype=np.float64
-    )
-
-    # 7轴机器人拖拽位姿（度转弧度）
-    DRAG_POSE_7DOF_LEFT: np.ndarray = np.array(
-        [-70, 34, -64, 105, 50, 0, -10],
-        dtype=np.float64
-    ) * M_PI / 180
-
-    DRAG_POSE_7DOF_RIGHT: np.ndarray = np.array(
-        [30, 75, -74, 90, 12, 8, -6],
-        dtype=np.float64
-    ) * M_PI / 180
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 1000, 1000, 1000]
@@ -138,7 +111,7 @@ class RokaeServer:
         robot_ip: str,
         host_ip: str,
         joint_num: Literal[6, 7],
-        arm_side: Union[str, ArmSide] = ArmSide.RIGHT,
+        q_drag: np.ndarray,
     ) -> None:
         """初始化 RokaeServer
         
@@ -146,23 +119,23 @@ class RokaeServer:
             robot_ip: 机器人 IP 地址
             host_ip: 主机 IP 地址
             joint_num: 关节数量，必须是 6 或 7
-            arm_side: 手臂侧，"left" 或 "right"，默认为 "right"
+            q_drag: 拖拽位姿（弧度），必须指定
         
         Raises:
-            ValueError: 如果关节数量不是 6 或 7，或 arm_side 无效
+            ValueError: 如果 q_drag 长度与 joint_num 不匹配
             RuntimeError: 如果机器人初始化失败
         """
-        if joint_num not in (6, 7):
-            raise ValueError(f"关节数量必须是 6 或 7，当前值: {joint_num}")
-
-        # 标准化 arm_side
-        if isinstance(arm_side, str):
-            arm_side = ArmSide(arm_side.lower())
+        # 验证并转换 q_drag
+        q_drag = np.array(q_drag, dtype=np.float64)
+        if q_drag.shape[0] != joint_num:
+            raise ValueError(
+                f"拖拽位姿长度应为 {joint_num}，当前长度: {q_drag.shape[0]}"
+            )
 
         self.robot_ip: str = robot_ip
         self.host_ip: str = host_ip
         self.joint_num: Literal[6, 7] = joint_num
-        self.arm_side: ArmSide = arm_side
+        self.q_drag: np.ndarray = q_drag
         self.toolset: Toolset = Toolset(
             load=Load(mass=self.TOOL_MASS, cog=self.TOOL_CENTER_OF_MASS.tolist(), inertia=self.TOOL_INERTIA_TENSOR.tolist()),
             end=Frame(frame=self.TOOL_END_POS.tolist()),
@@ -270,15 +243,6 @@ class RokaeServer:
     def _move_to_drag_pose(self) -> None:
         """移动到拖拽位姿"""
         logger.info("移动到拖拽位姿...")
-
-        if self.joint_num == 6:
-            self.q_drag: np.ndarray = self.DRAG_POSE_6DOF.copy()
-        else:  # joint_num == 7
-            if self.arm_side == ArmSide.LEFT:
-                self.q_drag = self.DRAG_POSE_7DOF_LEFT.copy()
-            else:  # arm_side == ArmSide.RIGHT
-                self.q_drag = self.DRAG_POSE_7DOF_RIGHT.copy()
-
         self.rtCon.MoveJ(0.2, self.robot.jointPos(self.ec), self.q_drag.tolist())
         logger.info("拖拽位姿设置完成")
 
@@ -698,303 +662,3 @@ class RokaeServer:
 
         return cart_pose_sat
 
-
-def create_flask_app(
-    rokae_server: RokaeServer,
-    gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, GripperServer],
-) -> Flask:
-    """创建 Flask 应用
-    
-    Args:
-        rokae_server: RokaeServer 实例
-        gripper_server: 夹爪服务器实例
-    
-    Returns:
-        Flask 应用实例
-    """
-    app = Flask(__name__)
-    # 禁用 Flask 的 JSON 编码器优化（使用更快的默认编码器）
-    app.config["JSONIFY_PRETTYPRINT_REGULAR"] = False
-    # 禁用自动排序（提高性能）
-    app.config["JSON_SORT_KEYS"] = False
-
-    # 禁用 werkzeug 的日志以减少开销
-    log = logging.getLogger("werkzeug")
-    log.setLevel(logging.ERROR)
-    # 禁用 Flask 的请求日志
-    import logging as flask_logging
-
-    flask_logging.getLogger("werkzeug").disabled = True
-
-    @app.route("/start_realtime_loop", methods=["POST"])
-    def start_realtime_loop() -> Tuple[Dict, int]:
-        """启动实时控制循环"""
-        data = request.json
-        logger.debug(f"收到启动请求: {data}")
-
-        if data is None:
-            return jsonify({"error": "Invalid JSON"}), 400
-
-        if "rt_control_mode" not in data or "callback_mode" not in data:
-            return (
-                jsonify({"error": "Missing 'rt_control_mode' or 'callback_mode'"}),
-                400,
-            )
-
-        mode_map: Dict[str, RtControllerMode] = {
-            "cartesian_impedance": RtControllerMode.cartesianImpedance,
-            "cartesian_position": RtControllerMode.cartesianPosition,
-            "joint_impedance": RtControllerMode.jointImpedance,
-            "joint_position": RtControllerMode.jointPosition,
-        }
-
-        if data["rt_control_mode"] not in mode_map:
-            return (
-                jsonify({
-                    "error": f"Invalid rt_control_mode: {data['rt_control_mode']}",
-                    "valid": list(mode_map.keys()),
-                }),
-                400,
-            )
-
-        try:
-            rokae_server.start_realtime_loop(
-                mode_map[data["rt_control_mode"]], data["callback_mode"]
-            )
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            logger.error(f"启动实时控制循环失败: {e}")
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/stop_realtime_loop", methods=["POST"])
-    def stop_realtime_loop() -> Tuple[Dict, int]:
-        """停止实时控制循环"""
-        rokae_server.stop_realtime_loop()
-        return jsonify({"success": True}), 200
-
-    @app.route("/is_in_realtime_loop", methods=["GET"])
-    def is_in_realtime_loop() -> Dict:
-        """检查是否在实时控制循环中"""
-        return jsonify({"is_in_realtime_loop": rokae_server.is_in_realtime_loop})
-
-    @app.route("/reset_position", methods=["POST"])
-    def reset_position() -> Tuple[Dict, int]:
-        """重置机器人位置"""
-        try:
-            rokae_server.reset_position()
-            if gripper_server is not None:
-                gripper_server.open()
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            logger.error(f"重置位置失败: {e}")
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/set_target_joint_pos", methods=["POST"])
-    def set_target_joint_pos() -> Tuple[Dict, int]:
-        """设置目标关节位置"""
-        data = request.json
-        if data is None or "joint_pos" not in data:
-            return jsonify({"error": "Missing 'joint_pos'"}), 400
-
-        try:
-            rokae_server.set_target_joint_pos(np.array(data["joint_pos"]))
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            logger.error(f"设置关节位置失败: {e}")
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/set_target_cart_pos", methods=["POST"])
-    def set_target_cart_pos() -> Tuple[Dict, int]:
-        """设置目标笛卡尔位置"""
-        data = request.json
-        if data is None or "cart_pos" not in data:
-            return jsonify({"error": "Missing 'cart_pos'"}), 400
-
-        try:
-            rokae_server.set_target_cart_pos(np.array(data["cart_pos"]))
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            logger.error(f"设置笛卡尔位置失败: {e}")
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/set_target_cart_vel", methods=["POST"])
-    def set_target_cart_vel() -> Tuple[Dict, int]:
-        """设置目标笛卡尔速度"""
-        data = request.json
-        if data is None or "cart_vel" not in data:
-            return jsonify({"error": "Missing 'cart_vel'"}), 400
-
-        try:
-            rokae_server.set_target_cart_vel(np.array(data["cart_vel"]))
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            logger.error(f"设置笛卡尔速度失败: {e}")
-            return jsonify({"error": str(e)}), 500
-
-    @app.route("/open_gripper", methods=["POST"])
-    def open_gripper() -> Tuple[Dict, int]:
-        """打开夹爪"""
-        if gripper_server is not None:
-            gripper_server.open()
-        return jsonify({"success": True}), 200
-
-    @app.route("/close_gripper", methods=["POST"])
-    def close_gripper() -> Tuple[Dict, int]:
-        """关闭夹爪"""
-        if gripper_server is not None:
-            gripper_server.close()
-        return jsonify({"success": True}), 200
-
-    @app.route("/get_state", methods=["GET"])
-    def get_state() -> Tuple[Dict, int]:
-        """获取机器人状态"""
-        quantities = request.args.get("quantities")
-        if quantities is None:
-            return jsonify({"error": "Missing 'quantities'"}), 400
-
-        requested = quantities.split(",")
-
-        quantity_map: Dict[str, List[float]] = {
-            "joint_pos_cmd": rokae_server.joint_pos_feedback.tolist(),
-            "cart_pos_cmd": rokae_server.cart_pos_feedback.tolist(), # todo: 需要修改
-            "gripper_pos": [gripper_server.binary_gripper_pose],
-        }
-
-        result: Dict[str, List[float]] = {}
-        for q in requested:
-            if q not in quantity_map:
-                return (
-                    jsonify({
-                        "error": f"Invalid quantity '{q}'",
-                        "valid": list(quantity_map.keys()),
-                    }),
-                    400,
-                )
-            result[q] = quantity_map[q]
-
-        return jsonify(result), 200
-
-    return app
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Rokae Robot Server")
-    parser.add_argument(
-        "--robot_ip",
-        type=str,
-        default="192.168.21.10",
-        help="Robot IP address",
-    )
-    parser.add_argument(
-        "--host_ip",
-        type=str,
-        default="192.168.21.1",
-        help="Host IP address",
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=5000,
-        help="Flask server port",
-    )
-    parser.add_argument(
-        "--joint_num",
-        type=int,
-        default=7,
-        choices=[6, 7],
-        help="Number of joints (6 or 7)",
-    )
-    parser.add_argument(
-        "--end_effector",
-        type=str,
-        default="none",
-        choices=["linkerhand_v10", "dahuan_gripper", "none"],
-        help="End effector type",
-    )
-    parser.add_argument(
-        "--zmq_port",
-        type=int,
-        default=None,
-        help="ZMQ server port (if specified, starts ZMQ server instead of Flask). Use 5555 for left arm, 5556 for right arm",
-    )
-    parser.add_argument(
-        "--zmq_transport",
-        type=str,
-        default="tcp",
-        choices=["tcp", "ipc"],
-        help="ZMQ transport protocol: 'tcp' for network, 'ipc' for local (faster)",
-    )
-    parser.add_argument(
-        "--use_both",
-        action="store_true",
-        help="Start both Flask and ZMQ servers",
-    )
-
-    args = parser.parse_args()
-
-    # 根据端口判断左右手：5000=左臂，5001=右臂
-    arm_side = ArmSide.LEFT if args.port == 5000 else ArmSide.RIGHT
-
-    logger.info(
-        f"启动Rokae服务器: 机器人IP={args.robot_ip}, "
-        f"主机IP={args.host_ip}, 端口={args.port}, "
-        f"关节数={args.joint_num}, 手臂侧={arm_side.value}"
-    )
-
-    rokae_server = RokaeServer(
-        args.robot_ip, args.host_ip, args.joint_num, arm_side=arm_side
-    )
-
-    if args.end_effector == "linkerhand_v10":
-        gripper_server = LinkerhandV10Server(
-            rokae_server.robot, rokae_server.ec, arm_side=arm_side.value
-        )
-    elif args.end_effector == "dahuan_gripper":
-        gripper_server = DahuanGripperServer(rokae_server.robot, rokae_server.ec)
-    elif args.end_effector == "none":
-        gripper_server = GripperServer()
-    else:
-        raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
-
-    # 决定启动哪个服务器
-    use_zmq = args.zmq_port is not None
-    use_flask = not use_zmq or args.use_both
-
-    zmq_server = None
-    if use_zmq:
-        from .rokae_zmq_server import RokaeZmqServer
-
-        zmq_port = args.zmq_port
-        # Windows 上 IPC 不支持，自动回退到 TCP
-        zmq_transport = args.zmq_transport
-        if zmq_transport == "ipc" and platform.system() == "Windows":
-            logger.warning(f"IPC transport is not supported on Windows. " f"Using TCP on 127.0.0.1:{zmq_port} instead.")
-            zmq_transport = "tcp"
-
-        zmq_server = RokaeZmqServer(
-            rokae_server=rokae_server,
-            gripper_server=gripper_server,
-            port=zmq_port,
-            transport=zmq_transport,
-        )
-        zmq_server.start()
-        if zmq_transport == "tcp":
-            logger.info(f"RokaeZmqServer running on tcp://127.0.0.1:{zmq_port}")
-        else:  # ipc (Unix/Linux only)
-            logger.info(f"RokaeZmqServer running on ipc:///tmp/rokae_server_{zmq_port}")
-
-    if use_flask:
-        app = create_flask_app(rokae_server, gripper_server)
-        logger.info(f"RokaeServer Flask running on http://127.0.0.1:{args.port}")
-        # 启用多线程模式以提高性能，减少延迟
-        # threaded=True 允许同时处理多个请求，这对于实时控制很重要
-        app.run(host="0.0.0.0", port=args.port, debug=False, threaded=True)
-    else:
-        # 只运行 ZMQ 服务器，保持主线程运行
-        try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            logger.info("Shutting down...")
-            if zmq_server is not None:
-                zmq_server.stop()

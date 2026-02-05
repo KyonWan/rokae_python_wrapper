@@ -15,8 +15,7 @@ _is_running_rokae_server = (
 
 if not _is_running_rokae_server:
     # 正常导入模式（作为包导入时）
-    from .rokae_server import RokaeServer, RobotState, ArmSide, CallbackMode
-    from .rokae_client import RokaeClient, RokaeClientError
+    from .rokae_server import RokaeServer, RobotState, CallbackMode
     from .rokae_zmq_server import RokaeZmqServer
     from .rokae_zmq_client import RokaeZmqClient, RokaeZmqClientError
     from .grippers.gripper_server import GripperServer
@@ -27,10 +26,7 @@ else:
     # 这些导入会在首次使用时进行
     RokaeServer = None
     RobotState = None
-    ArmSide = None
     CallbackMode = None
-    RokaeClient = None
-    RokaeClientError = None
     RokaeZmqServer = None
     RokaeZmqClient = None
     RokaeZmqClientError = None
@@ -41,13 +37,10 @@ else:
 __version__ = "0.1.0"
 __all__ = [
     "RokaeServer",
-    "RokaeClient",
-    "RokaeClientError",
     "RokaeZmqServer",
     "RokaeZmqClient",
     "RokaeZmqClientError",
     "RobotState",
-    "ArmSide",
     "CallbackMode",
     "GripperServer",
     "LinkerhandV10Server",

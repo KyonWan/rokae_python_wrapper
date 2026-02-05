@@ -20,8 +20,6 @@ classifiers = [
 ]
 dependencies = [
     "numpy",
-    "requests",
-    "flask",
     "pyzmq",
     "msgpack",
     "scipy",

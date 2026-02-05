@@ -6,7 +6,7 @@
 
 - 🚀 简化的 API，比官方 SDK 更易用
 - 🔄 实时控制循环封装
-- 📡 HTTP API 服务器（官方 SDK 不提供）
+- 📡 高性能 ZMQ API 服务器（延迟 1-5ms，支持跨平台、跨网络）
 - 🤖 支持多种控制模式（关节位置、笛卡尔位置、速度控制），支持低频控制
 - 🔧 夹爪控制抽象层
 - 📝 完整的类型提示
@@ -68,15 +68,16 @@ print(f"当前笛卡尔位置: {server.cart_pos_feedback}")
 server.stop_realtime_loop()
 ```
 
-### 使用 HTTP 客户端（远程控制）
+### 使用 ZMQ 客户端（远程控制）
 
-首先启动 HTTP 服务器：
+首先启动 ZMQ 服务器：
 
 ```bash
 python -m rokae_python_wrapper.rokae_server \
     --robot_ip=192.168.1.100 \
     --host_ip=192.168.1.1 \
-    --port=5000 \
+    --zmq_port=5555 \
+    --zmq_transport=ipc \
     --joint_num=7 \
     --end_effector=linkerhand_v10
 ```
@@ -84,11 +85,13 @@ python -m rokae_python_wrapper.rokae_server \
 然后在另一个程序中使用客户端：
 
 ```python
-from rokae_python_wrapper import RokaeClient
+from rokae_python_wrapper import RokaeZmqClient
 import numpy as np
 
 # 创建客户端（连接到运行中的服务器）
-client = RokaeClient(base_url="http://127.0.0.1:5000")
+# TCP 模式（跨网络）: "tcp://192.168.1.100:5555"
+# IPC 模式（本地，更快）: "ipc:///tmp/rokae_server_5555"
+client = RokaeZmqClient(address="ipc:///tmp/rokae_server_5555")
 
 # 启动实时控制
 client.start_realtime_loop("joint_position", "joint_pos")
@@ -170,18 +173,23 @@ server = RokaeServer(
 - `ext_wrench` - 外部力和力矩
 - `psi` - 臂角（仅7轴机器人）
 
-### RokaeClient
+### RokaeZmqClient
 
-HTTP API 客户端，用于远程控制机器人。
+ZMQ API 客户端，用于远程控制机器人。提供高性能通信（延迟 1-5ms）。
 
 #### 初始化
 
 ```python
-client = RokaeClient(
-    base_url: str = "http://127.0.0.1:5000",  # 服务器地址
-    timeout: float = 5.0                       # 请求超时（秒）
+client = RokaeZmqClient(
+    address: str = "tcp://127.0.0.1:5555",  # 服务器地址
+    timeout: float = 1.0                   # 请求超时（秒）
 )
 ```
+
+#### 地址格式
+
+- **TCP 模式**（跨网络）: `"tcp://192.168.1.100:5555"`
+- **IPC 模式**（本地，更快，Unix/Linux only）: `"ipc:///tmp/rokae_server_5555"`
 
 #### 主要方法
 
@@ -192,6 +200,7 @@ client = RokaeClient(
 - `set_target_cart_pos(cart_pos)` - 设置目标笛卡尔位置
 - `set_target_cart_vel(cart_vel)` - 设置目标笛卡尔速度
 - `get_state(quantities)` - 获取机器人状态
+- `send_action_and_get_state(...)` - 一次性发送动作并获取状态（最快）
 - `open_gripper()` - 打开夹爪
 - `close_gripper()` - 关闭夹爪
 - `reset_position()` - 重置位置
@@ -216,20 +225,23 @@ client = RokaeClient(
 | 特性 | 官方 Python SDK | 本封装 |
 |------|----------------|--------|
 | 基础控制 | ✅ | ✅ |
-| HTTP API | ❌ | ✅ |
+| ZMQ API | ❌ | ✅ |
 | 类型提示 | 部分 | ✅ 完整 |
 | 夹爪抽象 | ❌ | ✅ |
 | 错误处理 | 基础 | ✅ 增强 |
 | 文档 | 基础 | ✅ 完整 |
 | 速度饱和 | ❌ | ✅ |
 | 工具坐标系支持 | ❌ | ✅ |
+| 跨平台支持 | ✅ | ✅ |
+| 跨网络支持 | ❌ | ✅ (TCP模式) |
 
 ## 项目结构
 
 ```
 rokae_python_wrapper/
 ├── rokae_server.py          # 机器人服务器（核心类）
-├── rokae_client.py          # HTTP API 客户端
+├── rokae_zmq_server.py      # ZMQ API 服务器
+├── rokae_zmq_client.py      # ZMQ API 客户端
 ├── grippers/                 # 夹爪模块
 │   ├── gripper_server.py     # 夹爪服务器基类
 │   ├── linkerhand_v10_server.py # 灵心巧手 V10 夹爪
@@ -238,18 +250,15 @@ rokae_python_wrapper/
 │   └── xCoreSDK_python/
 ├── scripts/                  # 启动脚本
 │   ├── start_bi_rokae_servers.sh    # 启动双臂服务器（Linux/macOS）
-│   ├── start_bi_rokae_servers.bat   # 启动双臂服务器（Windows）
 │   ├── start_rokae_left_server.sh   # 启动左臂服务器（Linux/macOS）
-│   ├── start_rokae_left_server.bat   # 启动左臂服务器（Windows）
-│   ├── start_rokae_right_server.sh  # 启动右臂服务器（Linux/macOS）
-│   └── start_rokae_right_server.bat # 启动右臂服务器（Windows）
+│   └── start_rokae_right_server.sh  # 启动右臂服务器（Linux/macOS）
 ├── test/                     # 测试文件
 └── __init__.py              # 包初始化
 ```
 
 ## 命令行工具
 
-### 启动 HTTP 服务器
+### 启动 ZMQ 服务器
 
 #### 方法一：使用启动脚本（推荐）
 
@@ -260,9 +269,6 @@ rokae_python_wrapper/
 # Linux/macOS
 chmod +x scripts/start_rokae_left_server.sh
 ./scripts/start_rokae_left_server.sh
-
-# Windows
-scripts\start_rokae_left_server.bat
 ```
 
 **双臂服务器（同时启动左右两个服务器）：**
@@ -270,9 +276,6 @@ scripts\start_rokae_left_server.bat
 # Linux/macOS
 chmod +x scripts/start_bi_rokae_servers.sh
 ./scripts/start_bi_rokae_servers.sh
-
-# Windows
-scripts\start_bi_rokae_servers.bat
 ```
 
 **注意：** 启动脚本中的 IP 地址和端口需要根据实际情况修改。
@@ -283,7 +286,8 @@ scripts\start_bi_rokae_servers.bat
 python -m rokae_python_wrapper.rokae_server \
     --robot_ip=192.168.1.100 \
     --host_ip=192.168.1.1 \
-    --port=5000 \
+    --zmq_port=5555 \
+    --zmq_transport=ipc \
     --joint_num=7 \
     --end_effector=linkerhand_v10
 ```
@@ -292,7 +296,10 @@ python -m rokae_python_wrapper.rokae_server \
 
 - `--robot_ip`: 机器人 IP 地址（必需）
 - `--host_ip`: 主机 IP 地址（必需）
-- `--port`: Flask 服务器端口（默认 5000）
+- `--zmq_port`: ZMQ 服务器端口（默认 5555，左臂用 5555，右臂用 5556）
+- `--zmq_transport`: ZMQ 传输协议
+  - `tcp` - TCP 模式（跨网络，所有平台支持）
+  - `ipc` - IPC 模式（本地，更快，仅 Unix/Linux）
 - `--joint_num`: 关节数量，6 或 7（默认 7）
 - `--end_effector`: 末端执行器类型
   - `linkerhand_v10` - 灵心巧手 V10
@@ -351,12 +358,17 @@ server.stop_realtime_loop()
 ### 示例 3：双臂控制
 
 ```python
-from rokae_python_wrapper import RokaeClient
+from rokae_python_wrapper import RokaeZmqClient
 import numpy as np
 
 # 创建左右臂客户端
-left_client = RokaeClient("http://127.0.0.1:5000")
-right_client = RokaeClient("http://127.0.0.1:5001")
+# IPC 模式（本地，更快）
+left_client = RokaeZmqClient("ipc:///tmp/rokae_server_5555")
+right_client = RokaeZmqClient("ipc:///tmp/rokae_server_5556")
+
+# 或 TCP 模式（跨网络）
+# left_client = RokaeZmqClient("tcp://192.168.1.100:5555")
+# right_client = RokaeZmqClient("tcp://192.168.1.100:5556")
 
 # 启动控制
 left_client.start_realtime_loop("joint_position", "joint_pos")
@@ -379,10 +391,12 @@ right_client.set_target_joint_pos(right_joints)
    - 确保网络连接正常
    - 检查防火墙设置
 
-2. **HTTP 请求超时**
+2. **ZMQ 连接超时**
    - 确保服务器正在运行
-   - 检查端口是否正确
-   - 增加客户端超时时间：`RokaeClient(base_url="...", timeout=10.0)`
+   - 检查地址和端口是否正确
+   - TCP 模式：确保网络连接正常，防火墙允许端口
+   - IPC 模式：确保在同一台机器上运行
+   - 增加客户端超时时间：`RokaeZmqClient(address="...", timeout=5.0)`
 
 3. **控制不响应**
    - 确保已启动实时控制循环

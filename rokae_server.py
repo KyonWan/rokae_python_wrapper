@@ -103,7 +103,7 @@ class RokaeServer:
     TOOL_MASS: float = 0.0
     TOOL_CENTER_OF_MASS: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_INERTIA_TENSOR: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
-    TOOL_END_POS: np.ndarray = np.zeros(6, dtype=np.float64)
+    TOOL_END_POS: np.ndarray = np.array([0.0, 0.0, 0.2, 0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_REF_POS: np.ndarray = np.zeros(6, dtype=np.float64)
 
     def __init__(
@@ -222,6 +222,8 @@ class RokaeServer:
             self.rtCon = self.robot.getRtMotionController()
             logger.info("实时控制器获取成功")
 
+            self._apply_toolset()
+
             # 移动到拖拽位姿
             self._move_to_drag_pose()
 
@@ -245,6 +247,13 @@ class RokaeServer:
         logger.info("移动到拖拽位姿...")
         self.rtCon.MoveJ(0.2, self.robot.jointPos(self.ec), self.q_drag.tolist())
         logger.info("拖拽位姿设置完成")
+
+    def _apply_toolset(self) -> None:
+        """设置工具集：robot.setToolset + rtCon.setEndEffectorFrame + rtCon.setLoad"""
+        self.robot.setToolset(self.toolset, self.ec)
+        end_frame = pose_to_T(list(self.toolset.end.trans) + list(self.toolset.end.rpy))
+        self.rtCon.setEndEffectorFrame(end_frame.flatten().tolist(), self.ec)
+        self.rtCon.setLoad(self.toolset.load, self.ec)
 
     def _setup_impedance(self) -> None:
         """设置阻抗参数"""
@@ -302,6 +311,8 @@ class RokaeServer:
             self.__terminate_realtime_loop = False
             self.rtCon.stopLoop()
             self.robot.stopReceiveRobotState()
+
+        self._apply_toolset()
 
         # 初始化位置
         self.update_cart_and_joint_pos()

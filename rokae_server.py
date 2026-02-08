@@ -103,7 +103,7 @@ class RokaeServer:
     TOOL_MASS: float = 0.0
     TOOL_CENTER_OF_MASS: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_INERTIA_TENSOR: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
-    TOOL_END_POS: np.ndarray = np.array([0.0, 0.0, 0.2, 0.0, 0.0, 0.0], dtype=np.float64)
+    TOOL_END_POS: np.ndarray = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_REF_POS: np.ndarray = np.zeros(6, dtype=np.float64)
 
     def __init__(

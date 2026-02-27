@@ -182,9 +182,10 @@ class RokaeZmqServer:
                 if isinstance(quantities, str):
                     quantities = quantities.split(",")
                 
-                quantity_map: Dict[str, List[float]] = {
+                quantity_map: Dict[str, List[float]|float] = {
                     "joint_pos_cmd": self.rokae_server.joint_pos_feedback.tolist(),
                     "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
+                    "psi": self.rokae_server.psi,
                     "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
                 
@@ -199,6 +200,33 @@ class RokaeZmqServer:
                     result[q] = quantity_map[q]
                 
                 return {"success": True, "result": result}
+            
+            elif method == "get_tool_info":
+                """
+                返回当前 RokaeServer 使用的工具参数，供上层（例如 IK）通过 ZMQ 读取。
+                所有量均来自 rokae_server.toolset，确保与控制侧完全一致。
+                """
+                toolset = self.rokae_server.toolset
+                load = toolset.load
+                end = toolset.end
+                ref = toolset.ref
+
+                result = {
+                    "mass": float(load.mass),
+                    "center_of_mass": list(load.cog),
+                    "inertia_tensor": list(load.inertia),
+                    "end_pos": list(end.trans) + list(end.rpy),
+                    "ref_pos": list(ref.trans) + list(ref.rpy),
+                }
+                return {"success": True, "result": result}
+
+            elif method == "get_base_frame":
+                """
+                返回基坐标系相对于世界坐标系的位姿 [x, y, z, rx, ry, rz]。
+                直接调用底层 SDK 的 baseFrame 接口。
+                """
+                pose = self.rokae_server.robot.baseFrame(self.rokae_server.ec)
+                return {"success": True, "result": list(pose)}
             
             elif method == "send_action_and_get_state":
                 # 一次 RPC 完成 set_target + 可选 gripper + get_state，减少往返次数
@@ -397,6 +425,36 @@ if __name__ == "__main__":
         help="Gripper Modbus slave address (hex format, e.g., '0x27' or '0x28'). "
              "Only used for linkerhand_v10 gripper. Default: 0x27",
     )
+    parser.add_argument(
+        "--tool_mass",
+        type=float,
+        default=None,
+        help="Tool mass in kg. If not set, RokaeServer default is used.",
+    )
+    parser.add_argument(
+        "--tool_cog",
+        type=str,
+        default=None,
+        help="Tool center of mass as 'x,y,z' in meters. If not set, RokaeServer default is used.",
+    )
+    parser.add_argument(
+        "--tool_inertia",
+        type=str,
+        default=None,
+        help="Tool inertia tensor as 'ix,iy,iz'. If not set, RokaeServer default is used.",
+    )
+    parser.add_argument(
+        "--tool_end_pos",
+        type=str,
+        default=None,
+        help="Tool end pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+    )
+    parser.add_argument(
+        "--tool_ref_pos",
+        type=str,
+        default=None,
+        help="Tool reference pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+    )
 
     args = parser.parse_args()
 
@@ -409,8 +467,30 @@ if __name__ == "__main__":
         f"关节数={args.joint_num}"
     )
 
+    # 解析工具参数（可选）
+    def _parse_vec(str_value: str | None, expected_len: int, name: str) -> np.ndarray | None:
+        if str_value is None:
+            return None
+        parts = [x.strip() for x in str_value.split(",") if x.strip() != ""]
+        if len(parts) != expected_len:
+            raise ValueError(f"{name} should have {expected_len} comma-separated values, got {len(parts)}: {str_value}")
+        return np.array([float(x) for x in parts], dtype=np.float64)
+
+    tool_cog = _parse_vec(args.tool_cog, 3, "tool_cog")
+    tool_inertia = _parse_vec(args.tool_inertia, 3, "tool_inertia")
+    tool_end_pos = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
+    tool_ref_pos = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+
     rokae_server = RokaeServer(
-        args.robot_ip, args.host_ip, args.joint_num, q_drag=q_drag
+        args.robot_ip,
+        args.host_ip,
+        args.joint_num,
+        q_drag=q_drag,
+        tool_mass=args.tool_mass,
+        tool_center_of_mass=tool_cog,
+        tool_inertia_tensor=tool_inertia,
+        tool_end_pos=tool_end_pos,
+        tool_ref_pos=tool_ref_pos,
     )
 
     # 创建夹爪服务器
@@ -449,10 +529,15 @@ if __name__ == "__main__":
     )
     zmq_server.start()
     
+    # 明确打印一条“服务器已启动”的提示，便于从 shell 直接判断
     if zmq_transport == "tcp":
-        logger.info(f"RokaeZmqServer running on tcp://127.0.0.1:{zmq_port}")
+        msg = f"RokaeZmqServer is up and running on tcp://127.0.0.1:{zmq_port}"
+        logger.info(msg)
+        print(msg, flush=True)
     else:  # ipc (Unix/Linux only)
-        logger.info(f"RokaeZmqServer running on ipc:///tmp/rokae_server_{zmq_port}")
+        msg = f"RokaeZmqServer is up and running on ipc:///tmp/rokae_server_{zmq_port}"
+        logger.info(msg)
+        print(msg, flush=True)
 
     # 保持主线程运行
     try:

@@ -100,6 +100,7 @@ class RokaeServer:
     JOINT_IMPEDANCE_7DOF: List[float] = [3000, 3000, 3000, 1000, 1000, 1000, 1000]
     CART_IMPEDANCE: List[float] = [4000, 4000, 4000, 1000, 1000, 1000]
 
+    # 默认工具参数（可被实例级参数覆盖）
     TOOL_MASS: float = 0.0
     TOOL_CENTER_OF_MASS: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_INERTIA_TENSOR: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
@@ -112,6 +113,11 @@ class RokaeServer:
         host_ip: str,
         joint_num: Literal[6, 7],
         q_drag: np.ndarray,
+        tool_mass: float | None = None,
+        tool_center_of_mass: Optional[Union[List[float], np.ndarray]] = None,
+        tool_inertia_tensor: Optional[Union[List[float], np.ndarray]] = None,
+        tool_end_pos: Optional[Union[List[float], np.ndarray]] = None,
+        tool_ref_pos: Optional[Union[List[float], np.ndarray]] = None,
     ) -> None:
         """初始化 RokaeServer
         
@@ -136,10 +142,39 @@ class RokaeServer:
         self.host_ip: str = host_ip
         self.joint_num: Literal[6, 7] = joint_num
         self.q_drag: np.ndarray = q_drag
+
+        # 实例级工具参数（允许不同服务器实例使用不同工具）
+        self.tool_mass: float = float(tool_mass) if tool_mass is not None else float(self.TOOL_MASS)
+
+        def _to_vec3(value: Optional[Union[List[float], np.ndarray]], default: np.ndarray) -> np.ndarray:
+            if value is None:
+                return default.astype(np.float64).copy()
+            arr = np.array(value, dtype=np.float64)
+            if arr.shape != (3,):
+                raise ValueError(f"tool vector length should be 3, got shape {arr.shape}")
+            return arr
+
+        def _to_vec6(value: Optional[Union[List[float], np.ndarray]], default: np.ndarray) -> np.ndarray:
+            if value is None:
+                return default.astype(np.float64).copy()
+            arr = np.array(value, dtype=np.float64)
+            if arr.shape != (6,):
+                raise ValueError(f"tool pose length should be 6, got shape {arr.shape}")
+            return arr
+
+        self.tool_center_of_mass: np.ndarray = _to_vec3(tool_center_of_mass, self.TOOL_CENTER_OF_MASS)
+        self.tool_inertia_tensor: np.ndarray = _to_vec3(tool_inertia_tensor, self.TOOL_INERTIA_TENSOR)
+        self.tool_end_pos: np.ndarray = _to_vec6(tool_end_pos, self.TOOL_END_POS)
+        self.tool_ref_pos: np.ndarray = _to_vec6(tool_ref_pos, self.TOOL_REF_POS)
+
         self.toolset: Toolset = Toolset(
-            load=Load(mass=self.TOOL_MASS, cog=self.TOOL_CENTER_OF_MASS.tolist(), inertia=self.TOOL_INERTIA_TENSOR.tolist()),
-            end=Frame(frame=self.TOOL_END_POS.tolist()),
-            ref=Frame(frame=self.TOOL_REF_POS.tolist()),
+            load=Load(
+                mass=self.tool_mass,
+                cog=self.tool_center_of_mass.tolist(),
+                inertia=self.tool_inertia_tensor.tolist(),
+            ),
+            end=Frame(frame=self.tool_end_pos.tolist()),
+            ref=Frame(frame=self.tool_ref_pos.tolist()),
         )
 
         # 基坐标系变换矩阵（旋转矩阵的逆等于转置）
@@ -223,9 +258,6 @@ class RokaeServer:
             logger.info("实时控制器获取成功")
 
             self._apply_toolset()
-
-            # 移动到拖拽位姿
-            self._move_to_drag_pose()
 
             # 设置阻抗参数
             self._setup_impedance()

@@ -218,6 +218,29 @@ class RokaeZmqClient:
         
         return result
     
+    def get_tool_info(self) -> Dict[str, Any]:
+        """获取当前服务器侧配置的工具参数。
+        
+        Returns:
+            包含以下键的字典：
+                - "mass": float
+                - "center_of_mass": list[float] 长度 3
+                - "inertia_tensor": list[float] 长度 3
+                - "end_pos": list[float] 长度 6 [x, y, z, rx, ry, rz]
+                - "ref_pos": list[float] 长度 6
+        """
+        result = self._request("get_tool_info")
+        if result is None:
+            raise RokaeZmqClientError("get_tool_info returned None")
+        return result
+
+    def get_base_frame(self) -> List[float]:
+        """获取基坐标系相对于世界坐标系的位姿 [x, y, z, rx, ry, rz]。"""
+        result = self._request("get_base_frame")
+        if result is None:
+            raise RokaeZmqClientError("get_base_frame returned None")
+        return result
+    
     def send_action_and_get_state(
         self,
         action_type: str,

@@ -4,7 +4,7 @@
 
 python -m rokae_python_wrapper.rokae_zmq_server \
     --robot_ip=10.0.3.129 \
-    --host_ip=10.0.40.88 \
+    --host_ip=10.0.3.254 \
     --zmq_port=5555 \
     --zmq_transport=ipc \
     --joint_num=7 \

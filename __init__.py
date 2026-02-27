@@ -3,38 +3,13 @@
 对 Rokae 官方 Python SDK 的高级封装，提供更易用的接口和额外功能。
 """
 
-# 检查是否正在作为模块执行（python -m rokae_python_wrapper.rokae_server）
-# 如果是，则延迟导入 rokae_server 以避免 RuntimeWarning
-import sys
+from __future__ import annotations
 
-# 检查是否正在执行 rokae_server 模块
-# 当使用 python -m rokae_python_wrapper.rokae_server 时，__main__ 模块的名称会是 'rokae_python_wrapper.rokae_server'
-_is_running_rokae_server = (
-    hasattr(sys.modules.get("__main__", None), "__name__") and sys.modules["__main__"].__name__ == "rokae_python_wrapper.rokae_server"
-)
-
-if not _is_running_rokae_server:
-    # 正常导入模式（作为包导入时）
-    from .rokae_server import RokaeServer, RobotState, CallbackMode
-    from .rokae_zmq_server import RokaeZmqServer
-    from .rokae_zmq_client import RokaeZmqClient, RokaeZmqClientError
-    from .grippers.gripper_server import GripperServer
-    from .grippers.linkerhand_v10_server import LinkerhandV10Server
-    from .grippers.dahuan_gripper_server import DahuanGripperServer
-else:
-    # 作为模块执行时，延迟导入以避免 RuntimeWarning
-    # 这些导入会在首次使用时进行
-    RokaeServer = None
-    RobotState = None
-    CallbackMode = None
-    RokaeZmqServer = None
-    RokaeZmqClient = None
-    RokaeZmqClientError = None
-    GripperServer = None
-    LinkerhandV10Server = None
-    DahuanGripperServer = None
+import importlib
+from typing import Any
 
 __version__ = "0.1.0"
+
 __all__ = [
     "RokaeServer",
     "RokaeZmqServer",
@@ -46,3 +21,27 @@ __all__ = [
     "LinkerhandV10Server",
     "DahuanGripperServer",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    """惰性导入子模块，避免在 `python -m` 运行子模块时出现 RuntimeWarning。"""
+    if name in {"RokaeServer", "RobotState", "CallbackMode"}:
+        mod = importlib.import_module(".rokae_server", __name__)
+        return getattr(mod, name)
+    if name in {"RokaeZmqServer"}:
+        mod = importlib.import_module(".rokae_zmq_server", __name__)
+        return getattr(mod, name)
+    if name in {"RokaeZmqClient", "RokaeZmqClientError"}:
+        mod = importlib.import_module(".rokae_zmq_client", __name__)
+        return getattr(mod, name)
+    if name in {"GripperServer"}:
+        mod = importlib.import_module(".grippers.gripper_server", __name__)
+        return getattr(mod, name)
+    if name in {"LinkerhandV10Server"}:
+        mod = importlib.import_module(".grippers.linkerhand_v10_server", __name__)
+        return getattr(mod, name)
+    if name in {"DahuanGripperServer"}:
+        mod = importlib.import_module(".grippers.dahuan_gripper_server", __name__)
+        return getattr(mod, name)
+
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -10,4 +10,6 @@ python -m rokae_python_wrapper.rokae_zmq_server \
     --joint_num=7 \
     --end_effector=none \
     --q_drag="-70,34,-64,105,50,0,-10" \
-    --gripper_slave_addr=0x27
+    --gripper_slave_addr=0x27 \
+    --tool_ref_pos="0,0,0,0,0,0" \
+    --tool_end_pos="0,0,0.02,0,0,0" \

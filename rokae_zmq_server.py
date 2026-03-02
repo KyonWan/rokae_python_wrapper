@@ -183,8 +183,8 @@ class RokaeZmqServer:
                     quantities = quantities.split(",")
                 
                 quantity_map: Dict[str, List[float]|float] = {
-                    "joint_pos_cmd": self.rokae_server.joint_pos_feedback.tolist(),
-                    "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
+                    "joint_pos_real": self.rokae_server.joint_pos_feedback.tolist(),
+                    "cart_pos_real": self.rokae_server.cart_pos_feedback.tolist(),
                     "psi": self.rokae_server.psi,
                     "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
@@ -233,7 +233,7 @@ class RokaeZmqServer:
                 action_type = params.get("action_type")  # "joint_pos" | "cart_pos" | "cart_vel"
                 action_value = params.get("action_value")  # list of floats
                 gripper_pos = params.get("gripper_pos")  # 0 or 1 or None
-                quantities = params.get("quantities", ["joint_pos_cmd", "gripper_pos"])
+                quantities = params.get("quantities", ["joint_pos_real", "gripper_pos"])
                 if isinstance(quantities, str):
                     quantities = quantities.split(",")
                 if action_value is not None:
@@ -253,8 +253,8 @@ class RokaeZmqServer:
                         else:
                             self.gripper_server.close()
                 quantity_map: Dict[str, List[float]] = {
-                    "joint_pos_cmd": self.rokae_server.joint_pos_feedback.tolist(),
-                    "cart_pos_cmd": self.rokae_server.cart_pos_feedback.tolist(),
+                    "joint_pos_real": self.rokae_server.joint_pos_feedback.tolist(),
+                    "cart_pos_real": self.rokae_server.cart_pos_feedback.tolist(),
                     "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
                 result = {q: quantity_map[q] for q in quantities if q in quantity_map}

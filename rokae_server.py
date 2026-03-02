@@ -200,7 +200,7 @@ class RokaeServer:
         self.cart_pos_feedback: np.ndarray = np.zeros(6, dtype=np.float64) # 末端相对于基座标系
         self.cart_vel_feedback: np.ndarray = np.zeros(6, dtype=np.float64) # 末端相对于基座标系的速度
         self.ext_wrench: np.ndarray = np.zeros(6, dtype=np.float64) # 末端受到的力和力矩, 相对于基座标系
-        self.psi: Optional[float] = 0.0 if self.joint_num == 7 else None # 臂角, 弧度, 当前版本不对臂角控制，将反馈值下发，当作指令值
+        self.psi: float = 0.0  # 臂角, 弧度, 当前版本不对臂角控制，将反馈值下发，当作指令值。非7轴时为 0.0
 
         # 控制命令
         self.target_cart_pos: np.ndarray = np.zeros(6, dtype=np.float64)
@@ -461,8 +461,10 @@ class RokaeServer:
         if self.callback_mode != CallbackMode.JOINT_POS.value:
             self.joint_pos_cmd = np.array(self.__joint_pos_cmd.content(), dtype=np.float64)  # todo:测试实机上的值是否正确
 
-        if self.joint_num == 7 and self.__psi is not None:
+        if self.joint_num == 7:
             self.psi = float(self.__psi.content())
+        else:
+            self.psi = 0.0  # 非7轴机器人时，psi 固定为 0.0
 
     def _create_callback(
         self, callback_mode: str

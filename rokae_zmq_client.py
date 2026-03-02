@@ -36,7 +36,7 @@ class RokaeZmqClient:
         >>> client = RokaeZmqClient("tcp://127.0.0.1:5555")
         >>> client.start_realtime_loop("joint_position", "joint_pos")
         >>> client.set_target_joint_pos(np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]))
-        >>> state = client.get_state(["joint_pos_cmd", "gripper_pos"])
+        >>> state = client.get_state(["joint_pos_real", "gripper_pos"])
         
         >>> # IPC 模式（同一台机器，更快）
         >>> client = RokaeZmqClient("ipc:///tmp/rokae_server_5555")
@@ -203,7 +203,7 @@ class RokaeZmqClient:
         """获取机器人状态
         
         Args:
-            quantities: 要获取的状态量列表，例如 ["joint_pos_cmd", "cart_pos_cmd", "gripper_pos"]
+            quantities: 要获取的状态量列表，例如 ["joint_pos_real", "cart_pos_real", "gripper_pos"]
         
         Returns:
             包含请求状态量的字典
@@ -254,7 +254,7 @@ class RokaeZmqClient:
             action_type: "joint_pos" | "cart_pos" | "cart_vel"
             action_value: 对应的目标数组
             gripper_pos: 0 或 1，None 表示不改变夹爪
-            quantities: 要返回的状态量，默认 ["joint_pos_cmd", "gripper_pos"]
+            quantities: 要返回的状态量，默认 ["joint_pos_real", "gripper_pos"]
         
         Returns:
             状态字典，包含 quantities 中的项

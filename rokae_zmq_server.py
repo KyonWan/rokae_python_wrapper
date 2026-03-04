@@ -154,12 +154,14 @@ class RokaeZmqServer:
             
             elif method == "set_target_joint_pos":
                 joint_pos = np.array(params.get("joint_pos"))
-                self.rokae_server.set_target_joint_pos(joint_pos)
+                interpolate_time = params.get("interpolate_time")
+                self.rokae_server.set_target_joint_pos(joint_pos, interpolate_time)
                 return {"success": True, "result": None}
             
             elif method == "set_target_cart_pos":
                 cart_pos = np.array(params.get("cart_pos"))
-                self.rokae_server.set_target_cart_pos(cart_pos)
+                interpolate_time = params.get("interpolate_time")
+                self.rokae_server.set_target_cart_pos(cart_pos, interpolate_time)
                 return {"success": True, "result": None}
             
             elif method == "set_target_cart_vel":
@@ -257,14 +259,20 @@ class RokaeZmqServer:
                 action_value = params.get("action_value")  # list of floats
                 gripper_pos = params.get("gripper_pos")  # 0 or 1 or None
                 quantities = params.get("quantities", ["joint_pos_real", "gripper_pos"])
+
+                # 仅在关节/笛卡尔位置控制下使用 interpolate_time；cart_vel 不需要
+                if action_type in ("joint_pos", "cart_pos"):
+                    interpolate_time = params.get("interpolate_time")
+                else:
+                    interpolate_time = 0.0
                 if isinstance(quantities, str):
                     quantities = quantities.split(",")
                 if action_value is not None:
                     arr = np.array(action_value, dtype=np.float64)
                     if action_type == "joint_pos":
-                        self.rokae_server.set_target_joint_pos(arr)
+                        self.rokae_server.set_target_joint_pos(arr, interpolate_time)
                     elif action_type == "cart_pos":
-                        self.rokae_server.set_target_cart_pos(arr)
+                        self.rokae_server.set_target_cart_pos(arr, interpolate_time)
                     elif action_type == "cart_vel":
                         self.rokae_server.set_target_cart_vel(arr)
                     else:
@@ -458,25 +466,25 @@ if __name__ == "__main__":
         "--tool_cog",
         type=str,
         default=None,
-        help="Tool center of mass as 'x,y,z' in meters. If not set, RokaeServer default is used.",
+        help="Tool center of mass as 'x,y,z' in millimeters. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_inertia",
         type=str,
         default=None,
-        help="Tool inertia tensor as 'ix,iy,iz'. If not set, RokaeServer default is used.",
+        help="Tool inertia tensor as 'ix,iy,iz' in kg*mm^2. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_end_pos",
         type=str,
         default=None,
-        help="Tool end pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+        help="Tool end pose '[x,y,z,rx,ry,rz]' where x,y,z are in millimeters and rx,ry,rz are in degrees. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_ref_pos",
         type=str,
         default=None,
-        help="Tool reference pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+        help="Tool reference pose '[x,y,z,rx,ry,rz]' where x,y,z are in millimeters and rx,ry,rz are in degrees. If not set, RokaeServer default is used.",
     )
 
     args = parser.parse_args()
@@ -499,10 +507,38 @@ if __name__ == "__main__":
             raise ValueError(f"{name} should have {expected_len} comma-separated values, got {len(parts)}: {str_value}")
         return np.array([float(x) for x in parts], dtype=np.float64)
 
-    tool_cog = _parse_vec(args.tool_cog, 3, "tool_cog")
-    tool_inertia = _parse_vec(args.tool_inertia, 3, "tool_inertia")
-    tool_end_pos = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
-    tool_ref_pos = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+    # 用户输入单位：
+    #   tool_cog: mm
+    #   tool_inertia: kg*mm^2
+    #   tool_end_pos / tool_ref_pos: [x,y,z,rx,ry,rz] 其中 x,y,z 为 mm，rx,ry,rz 为 degree
+    # 转换为 RokaeServer 期望的内部单位：
+    #   cog: m
+    #   inertia: kg*m^2
+    #   end_pos / ref_pos: [m,rad]
+    tool_cog_mm = _parse_vec(args.tool_cog, 3, "tool_cog")
+    tool_inertia_kg_mm2 = _parse_vec(args.tool_inertia, 3, "tool_inertia")
+    tool_end_pos_raw = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
+    tool_ref_pos_raw = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+
+    tool_cog = None
+    if tool_cog_mm is not None:
+        tool_cog = tool_cog_mm / 1000.0  # mm -> m
+
+    tool_inertia = None
+    if tool_inertia_kg_mm2 is not None:
+        tool_inertia = tool_inertia_kg_mm2 * 1e-6  # kg*mm^2 -> kg*m^2
+
+    tool_end_pos = None
+    if tool_end_pos_raw is not None:
+        tool_end_pos = tool_end_pos_raw.copy()
+        tool_end_pos[:3] = tool_end_pos[:3] / 1000.0  # mm -> m
+        tool_end_pos[3:] = tool_end_pos[3:] * M_PI / 180.0  # deg -> rad
+
+    tool_ref_pos = None
+    if tool_ref_pos_raw is not None:
+        tool_ref_pos = tool_ref_pos_raw.copy()
+        tool_ref_pos[:3] = tool_ref_pos[:3] / 1000.0  # mm -> m
+        tool_ref_pos[3:] = tool_ref_pos[3:] * M_PI / 180.0  # deg -> rad
 
     rokae_server = RokaeServer(
         args.robot_ip,

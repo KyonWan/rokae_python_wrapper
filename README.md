@@ -37,7 +37,17 @@ pip install -e .
 
 > ⚠️ 注意：`--q_drag`、`--robot_ip`、`--host_ip`、`--end_effector`、`--gripper_slave_addr` 等参数都需要与你的硬件实际配置匹配，否则可能导致启动异常或机器人动作异常。建议仅在充分了解参数含义后再修改和启动服务器。
 
-> ⚠️ **工具信息设置**：如果使用自定义工具（如夹爪、末端执行器等），需要在 `rokae_server.py` 中修改 `RokaeServer` 类的工具信息常量（`TOOL_MASS`、`TOOL_CENTER_OF_MASS`、`TOOL_INERTIA_TENSOR`、`TOOL_END_POS` 等），详见下方"直接使用服务器"部分的说明。
+> ⚠️ **工具信息设置（强烈建议只用命令行参数）**  
+> 如果使用自定义工具（如夹爪、末端执行器等），有两种方式配置工具参数：  
+> 1）**推荐方式（面向普通用户）**：启动 `rokae_zmq_server` 时，通过命令行参数显式传入：`--tool_mass`、`--tool_cog`、`--tool_inertia`、`--tool_end_pos`、`--tool_ref_pos`。其中：  
+>    - `tool_mass` 单位为 kg  
+>    - `tool_cog` 为质心，单位为 mm（例如 `"0.0,0.0,50.0"` 表示 z 方向 50mm）  
+>    - `tool_inertia` 单位为 kg·mm²（例如 `"1000000.0,1000000.0,1000000.0"`）  
+>    - `tool_end_pos` / `tool_ref_pos` 采用 `[x,y,z,rx,ry,rz]`，其中 `x,y,z` 单位为 mm，`rx,ry,rz` 单位为 degree  
+>    服务器内部会自动将这些值转换为 SI 制（m、kg·m²、rad）供 `RokaeServer` 使用。  
+> 2）**高级方式（仅面向开发者 / 维护者，不建议普通用户直接修改）**：如果未传这些参数，则会回退到 `rokae_server.py` 中 `RokaeServer` 类的工具信息常量（`TOOL_MASS`、`TOOL_CENTER_OF_MASS`、`TOOL_INERTIA_TENSOR`、`TOOL_END_POS`、`TOOL_REF_POS` 等）。  
+>    这些常量的单位全部为 **SI 单位**：`TOOL_CENTER_OF_MASS` 以米为单位，`TOOL_INERTIA_TENSOR` 以 kg·m² 为单位，`TOOL_END_POS` / `TOOL_REF_POS` 中的位置部分为米、姿态部分为弧度。  
+>    **请不要将 CLI 使用的 mm / degree 数值直接抄到这些常量里，否则会导致工具参数放大 1000 倍或角度错误。** 普通用户如需调整工具参数，建议始终通过命令行 `--tool_*` 方式完成。
 
 ```bash
 # 编辑 scripts/start_rokae_left_server.sh，修改其中的 --robot_ip、--host_ip、--zmq_port、--zmq_transport、--q_drag、--end_effector 等参数为你的配置
@@ -59,11 +69,16 @@ python -m rokae_python_wrapper.rokae_zmq_server \
   --joint_num=7 \
   --q_drag="-70,34,-64,105,50,0,-10" \
   --end_effector=linkerhand_v10 \
-  --gripper_slave_addr=0x28
+  --gripper_slave_addr=0x28 \
+  --tool_mass=0.5 \
+  --tool_cog="0.0,0.0,50.0" \
+  --tool_inertia="1000000.0,1000000.0,1000000.0" \
+  --tool_end_pos="0.0,0.0,200.0,0.0,0.0,0.0" \
+  --tool_ref_pos="0.0,0.0,0.0,0.0,0.0,0.0"
 ```
 
 
-### 2. 使用客户端控制
+### 2. 使用客户端控制（含插值时间）
 
 ```python
 from rokae_python_wrapper import RokaeZmqClient
@@ -74,11 +89,16 @@ import numpy as np
 # TCP 模式（跨网络）: "tcp://192.168.1.100:5555"
 client = RokaeZmqClient("ipc:///tmp/rokae_server_5555")
 
-# 启动实时控制
+# 启动实时控制（例如以 30 FPS 进行数据采集）
+fps = 30
+control_period = 1.0 / fps
 client.start_realtime_loop("joint_position", "joint_pos")
 
-# 设置目标位置
-client.set_target_joint_pos(np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]))
+# 设置目标位置，并指定插值时间为控制周期
+client.set_target_joint_pos(
+    np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]),
+    interpolate_time=control_period,
+)
 
 # 获取状态
 state = client.get_state(["joint_pos_cmd", "gripper_pos"])
@@ -140,11 +160,11 @@ client = RokaeZmqClient(
 
 - `start_realtime_loop(rt_control_mode, callback_mode)` - 启动实时控制
 - `stop_realtime_loop()` - 停止实时控制
-- `set_target_joint_pos(joint_pos)` - 设置目标关节位置
-- `set_target_cart_pos(cart_pos)` - 设置目标笛卡尔位置
-- `set_target_cart_vel(cart_vel)` - 设置目标笛卡尔速度
+- `set_target_joint_pos(joint_pos, interpolate_time)` - 设置目标关节位置；`interpolate_time` 为插值总时间（秒），数据采集时应设置为 `1.0 / fps`
+- `set_target_cart_pos(cart_pos, interpolate_time)` - 设置目标笛卡尔位置；`interpolate_time` 为插值总时间（秒），数据采集时应设置为 `1.0 / fps`
+- `set_target_cart_vel(cart_vel)` - 设置目标笛卡尔速度（速度控制不使用插值时间）
 - `get_state(quantities)` - 获取状态（如 `["joint_pos_cmd", "gripper_pos"]`）
-- `send_action_and_get_state(...)` - 批量操作（一次 RPC 完成 set_target + get_state，最快）
+- `send_action_and_get_state(..., interpolate_time)` - 批量操作（一次 RPC 完成 set_target + get_state，最快）；当 `action_type` 为 `"joint_pos"` 或 `"cart_pos"` 时，`interpolate_time` 应设置为 `1.0 / fps` 以匹配数据采集频率；`"cart_vel"` 时该参数会被忽略
 - `open_gripper()` / `close_gripper()` - 控制夹爪
 - `reset_position(timeout_seconds=30.0)` - 重置到拖拽位姿
 
@@ -165,9 +185,9 @@ server = RokaeServer(
 
 - `start_realtime_loop(rt_control_mode, callback_mode)` - 启动实时控制循环
 - `stop_realtime_loop()` - 停止实时控制循环
-- `set_target_joint_pos(joint_pos)` - 设置目标关节位置
-- `set_target_cart_pos(cart_pos)` - 设置目标笛卡尔位置
-- `set_target_cart_vel(cart_vel)` - 设置目标笛卡尔速度
+- `set_target_joint_pos(joint_pos, interpolate_time)` - 设置目标关节位置，内部根据 `interpolate_time` 计算插补次数
+- `set_target_cart_pos(cart_pos, interpolate_time)` - 设置目标笛卡尔位置，内部根据 `interpolate_time` 计算插补次数
+- `set_target_cart_vel(cart_vel)` - 设置目标笛卡尔速度（速度控制不使用插值时间）
 - `reset_position()` - 重置到拖拽位姿
 
 **状态属性：**

@@ -96,9 +96,9 @@ class RokaeServer:
     MAX_JOINT_VEL: float = M_PI / 2  # 最大关节速度（弧度/秒）
 
     # 阻抗参数
-    JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 1000, 1000, 1000]
-    JOINT_IMPEDANCE_7DOF: List[float] = [3000, 3000, 3000, 1000, 1000, 1000, 1000]
-    CART_IMPEDANCE: List[float] = [4000, 4000, 4000, 1000, 1000, 1000]
+    JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 500, 500, 500]
+    JOINT_IMPEDANCE_7DOF: List[float] = [3000, 3000, 3000, 3000, 500, 500, 500]
+    CART_IMPEDANCE: List[float] = [2000, 2000, 2000, 300, 300, 300]
 
     # 默认工具参数（可被实例级参数覆盖）
     TOOL_MASS: float = 0.0
@@ -214,6 +214,7 @@ class RokaeServer:
         self.__last_vel_cmd_time: float = 0.0
         self.rt_control_mode: Optional[RtControllerMode] = None
         self.callback_mode: Optional[str] = None
+        self.interpolate_num = 0
 
         # 线程锁
         self.lock: Lock = Lock()
@@ -490,6 +491,12 @@ class RokaeServer:
             """笛卡尔位置回调函数, 返回值为末端相对于基座标系的位姿"""
             self._update_proprioceptive_data()
 
+            if self.interpolate_num > 0:
+                self.cart_pos_cmd = self.cart_pos_cmd + (self.target_cart_pos - self.cart_pos_cmd) / self.interpolate_num
+                self.interpolate_num -= 1
+            else:
+                self.cart_pos_cmd = self.target_cart_pos
+
             self.cart_pos_cmd = self._cart_vel_saturate(
                 current_cart_pos=self.cart_pos_cmd,
                 target_cart_pos=self.target_cart_pos,
@@ -548,6 +555,12 @@ class RokaeServer:
             """关节位置回调函数"""
             self._update_proprioceptive_data()
 
+            if self.interpolate_num > 0:
+                self.joint_pos_cmd = self.joint_pos_cmd + (self.target_joint_pos - self.joint_pos_cmd) / self.interpolate_num
+                self.interpolate_num -= 1
+            else:
+                self.joint_pos_cmd = self.target_joint_pos
+
             self.joint_pos_cmd = self._joint_vel_saturate(
                 last_joint_pos=self.joint_pos_cmd,
                 target_joint_pos=self.target_joint_pos,
@@ -573,11 +586,12 @@ class RokaeServer:
 
         return callback_map[callback_mode]
 
-    def set_target_joint_pos(self, target_joint_pos: np.ndarray) -> None:
+    def set_target_joint_pos(self, target_joint_pos: np.ndarray, interpolate_time: float) -> None:
         """设置目标关节位置
         
         Args:
             target_joint_pos: 目标关节位置数组（弧度）
+            interpolate_time: 插值总时间（秒），由上层周期（如 1.0 / fps）决定
         """
         if target_joint_pos.shape != (self.joint_num,):
             raise ValueError(
@@ -585,22 +599,29 @@ class RokaeServer:
                 f"当前长度: {target_joint_pos.shape[0]}"
             )
 
+        interpolate_num = int(interpolate_time / self.CONTROL_PERIOD)
+
         with self.lock:
             self.target_joint_pos = np.array(target_joint_pos, dtype=np.float64)
+            self.interpolate_num = interpolate_num
 
-    def set_target_cart_pos(self, target_cart_pos: np.ndarray) -> None:
+    def set_target_cart_pos(self, target_cart_pos: np.ndarray, interpolate_time: float) -> None:
         """设置目标笛卡尔位置
         
         Args:
             target_cart_pos: 目标笛卡尔位置 [x, y, z, rx, ry, rz]（米，弧度）, 末端相对于基座标系
+            interpolate_time: 插值总时间（秒），由上层周期（如 1.0 / fps）决定
         """
         if target_cart_pos.shape != (6,):
             raise ValueError(
                 f"笛卡尔位置数组长度应为 6，当前长度: {target_cart_pos.shape[0]}"
             )
 
+        interpolate_num = int(interpolate_time / self.CONTROL_PERIOD)
+
         with self.lock:
             self.target_cart_pos = np.array(target_cart_pos, dtype=np.float64)
+            self.interpolate_num = interpolate_num
 
     def set_target_cart_vel(self, target_cart_vel: np.ndarray) -> None:
         """设置目标笛卡尔速度
@@ -614,7 +635,9 @@ class RokaeServer:
             )
 
         self.__last_vel_cmd_time = 0.0
-        self.target_cart_vel = np.array(target_cart_vel, dtype=np.float64)
+        with self.lock:
+            self.target_cart_vel = np.array(target_cart_vel, dtype=np.float64)
+            self.interpolate_num = 0
 
     def _joint_vel_saturate(
         self,

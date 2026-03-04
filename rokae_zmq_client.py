@@ -167,21 +167,33 @@ class RokaeZmqClient:
         """停止实时控制循环"""
         self._request("stop_realtime_loop")
     
-    def set_target_joint_pos(self, joint_pos: np.ndarray) -> None:
+    def set_target_joint_pos(self, joint_pos: np.ndarray, interpolate_time: float) -> None:
         """设置目标关节位置
         
         Args:
             joint_pos: 关节位置数组（numpy array）
+            interpolate_time: 插值总时间（秒），必须显式提供。
+                对于固定频率的数据采集控制循环，应设置为 1.0 / fps。
         """
-        self._request("set_target_joint_pos", {"joint_pos": joint_pos.tolist()})
+        params: Dict[str, Any] = {
+            "joint_pos": joint_pos.tolist(),
+            "interpolate_time": float(interpolate_time),
+        }
+        self._request("set_target_joint_pos", params)
     
-    def set_target_cart_pos(self, cart_pos: np.ndarray) -> None:
+    def set_target_cart_pos(self, cart_pos: np.ndarray, interpolate_time: float) -> None:
         """设置目标笛卡尔位置
         
         Args:
             cart_pos: 笛卡尔位置数组（numpy array），通常为 6 维 [x, y, z, rx, ry, rz]
+            interpolate_time: 插值总时间（秒），必须显式提供。
+                对于固定频率的数据采集控制循环，应设置为 1.0 / fps。
         """
-        self._request("set_target_cart_pos", {"cart_pos": cart_pos.tolist()})
+        params: Dict[str, Any] = {
+            "cart_pos": cart_pos.tolist(),
+            "interpolate_time": float(interpolate_time),
+        }
+        self._request("set_target_cart_pos", params)
     
     def set_target_cart_vel(self, cart_vel: np.ndarray) -> None:
         """设置目标笛卡尔速度
@@ -255,6 +267,7 @@ class RokaeZmqClient:
         action_value: np.ndarray,
         gripper_pos: Optional[float] = None,
         quantities: Optional[List[str]] = None,
+        interpolate_time: float = 0.0,
     ) -> Dict[str, Any]:
         """一次 RPC 完成 set_target + 可选夹爪 + get_state，减少往返延迟。
         
@@ -263,6 +276,8 @@ class RokaeZmqClient:
             action_value: 对应的目标数组
             gripper_pos: 0 或 1，None 表示不改变夹爪
             quantities: 要返回的状态量，默认 ["joint_pos_real", "gripper_pos"]
+            interpolate_time: 插值总时间（秒），仅在 action_type 为 "joint_pos" 或 "cart_pos"
+                时生效；对于固定频率的数据采集控制循环，应设置为 1.0 / fps。
         
         Returns:
             状态字典，包含 quantities 中的项
@@ -271,6 +286,8 @@ class RokaeZmqClient:
             "action_type": action_type,
             "action_value": action_value.tolist(),
         }
+        if action_type in {"joint_pos", "cart_pos"}:
+            params["interpolate_time"] = float(interpolate_time)
         if gripper_pos is not None:
             params["gripper_pos"] = float(gripper_pos)
         if quantities is not None:

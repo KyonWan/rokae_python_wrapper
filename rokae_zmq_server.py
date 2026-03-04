@@ -177,6 +177,29 @@ class RokaeZmqServer:
                     self.gripper_server.close()
                 return {"success": True, "result": None}
             
+            elif method == "set_hand_angles":
+                # 直接设置灵巧手10个关节角度，用于交互式调试
+                if self.gripper_server is None or not hasattr(self.gripper_server, "set_joint_angles"):
+                    return {
+                        "success": False,
+                        "error": "Gripper server does not support joint angle control",
+                    }
+                angles = params.get("angles")
+                if not isinstance(angles, list):
+                    return {
+                        "success": False,
+                        "error": "Parameter 'angles' must be a list of 10 integers",
+                    }
+                try:
+                    success = self.gripper_server.set_joint_angles(angles)
+                except Exception as e:
+                    logger.error(f"set_hand_angles failed: {e}", exc_info=True)
+                    return {
+                        "success": False,
+                        "error": str(e),
+                    }
+                return {"success": bool(success), "result": None}
+            
             elif method == "get_state":
                 quantities = params.get("quantities", [])
                 if isinstance(quantities, str):

@@ -199,6 +199,14 @@ class RokaeZmqClient:
         """关闭夹爪"""
         self._request("close_gripper")
     
+    def set_hand_angles(self, angles: List[int]) -> None:
+        """直接设置灵巧手10个关节角度。
+        
+        Args:
+            angles: 长度为10的整数列表，范围[0, 255]
+        """
+        self._request("set_hand_angles", {"angles": list(angles)})
+    
     def get_state(self, quantities: List[str]) -> Dict[str, Any]:
         """获取机器人状态
         

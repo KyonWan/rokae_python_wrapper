@@ -277,7 +277,7 @@ class RokaeServer:
     def _move_to_drag_pose(self) -> None:
         """移动到拖拽位姿"""
         logger.info("移动到拖拽位姿...")
-        self.rtCon.MoveJ(0.2, self.robot.jointPos(self.ec), self.q_drag.tolist())
+        self.rtCon.MoveJ(0.1, self.robot.jointPos(self.ec), self.q_drag.tolist())
         logger.info("拖拽位姿设置完成")
 
     def _apply_toolset(self) -> None:

@@ -35,7 +35,7 @@ pip install -e .
 
 > ⚠️ 注意：服务器启动后，会自动运动到`--q_drag`指定关节角度，务必确保设置正确，无碰撞风险。
 
-> ⚠️ 注意：`--q_drag`、`--robot_ip`、`--host_ip`、`--end_effector`、`--gripper_slave_addr` 等参数都需要与你的硬件实际配置匹配，否则可能导致启动异常或机器人动作异常。建议仅在充分了解参数含义后再修改和启动服务器。
+> ⚠️ 注意：`--q_drag`、`--robot_ip`、`--host_ip`、`--gripper_slave_addr`（夹爪脚本用）等参数都需要与你的硬件实际配置匹配，否则可能导致启动异常或机器人动作异常。建议仅在充分了解参数含义后再修改和启动服务器。
 
 > ⚠️ **工具信息设置（强烈建议只用命令行参数）**  
 > 如果使用自定义工具（如夹爪、末端执行器等），有两种方式配置工具参数：  
@@ -50,7 +50,7 @@ pip install -e .
 >    **请不要将 CLI 使用的 mm / degree 数值直接抄到这些常量里，否则会导致工具参数放大 1000 倍或角度错误。** 普通用户如需调整工具参数，建议始终通过命令行 `--tool_*` 方式完成。
 
 ```bash
-# 编辑 scripts/start_rokae_left_server.sh，修改其中的 --robot_ip、--host_ip、--zmq_port、--zmq_transport、--q_drag、--end_effector 等参数为你的配置
+# 编辑 scripts/start_rokae_left_server.sh，修改其中的 --robot_ip、--host_ip、--zmq_port、--zmq_transport、--q_drag、END_EFFECTOR 等参数为你的配置
 vim scripts/start_rokae_left_server.sh
 # 或用其他文本编辑器打开上述脚本
 
@@ -58,9 +58,17 @@ vim scripts/start_rokae_left_server.sh
 ./scripts/start_rokae_left_server.sh
 ```
 
+**夹爪仅支持独立进程**：使用夹爪时，**必须**先启动 rokae_gripper_server，再启动 rokae_zmq_server 并传入 `--gripper_address`。启动脚本会自动完成此流程。主进程通过 ZMQ 转发 open/close 命令，不等待 Modbus 完成。`get_state` 返回的 `gripper_pos` 为命令状态（主进程记录），不依赖夹爪进程反馈。
+
 如需直接命令行手动启动，参考如下（参数同样请根据你的实际情况调整）：
 
 ```bash
+# 使用夹爪时，先启动夹爪进程（另开终端）：
+python -m rokae_python_wrapper.rokae_gripper_server \
+  --robot_ip=<你的机器人IP> --joint_num=7 \
+  --end_effector=linkerhand_v10 --gripper_port=5557 --gripper_slave_addr=0x28
+
+# 再启动主服务器，传入 --gripper_address（Windows 下用 tcp://127.0.0.1:5557）：
 python -m rokae_python_wrapper.rokae_zmq_server \
   --robot_ip=<你的机器人IP> \
   --host_ip=<你的主机IP> \
@@ -68,8 +76,7 @@ python -m rokae_python_wrapper.rokae_zmq_server \
   --zmq_transport=ipc \
   --joint_num=7 \
   --q_drag="-70,34,-64,105,50,0,-10" \
-  --end_effector=linkerhand_v10 \
-  --gripper_slave_addr=0x28 \
+  --gripper_address=ipc:///tmp/rokae_gripper_5557 \
   --tool_mass=0.5 \
   --tool_cog="0.0,0.0,50.0" \
   --tool_inertia="1000000.0,1000000.0,1000000.0" \
@@ -221,7 +228,7 @@ server = RokaeServer(
 - `--zmq_port` - ZMQ 端口（默认 5555，右臂用 5556）
 - `--zmq_transport` - 传输协议：`tcp`（跨网络）或 `ipc`（本地，更快，仅 Unix/Linux）
 - `--joint_num` - 关节数量：6 或 7（默认 7）
-- `--end_effector` - 末端执行器：`linkerhand_v10`、`dahuan_gripper` 或 `none`
+- `--gripper_address` - 夹爪独立进程的 ZMQ 地址。Unix/Linux 用 `ipc:///tmp/rokae_gripper_5557`；Windows 用 `tcp://127.0.0.1:5557`。使用夹爪时**必须**提供，需先启动 rokae_gripper_server
 
 ## 故障排除
 

@@ -17,8 +17,7 @@ import msgpack
 import numpy as np
 import zmq
 
-from .grippers.dahuan_gripper_server import DahuanGripperServer
-from .grippers.linkerhand_v10_server import LinkerhandV10Server
+from .grippers.gripper_proxy import GripperProxy
 from .grippers.gripper_server import GripperServer
 from .rokae_server import RokaeServer
 
@@ -58,7 +57,7 @@ class RokaeZmqServer:
     def __init__(
         self,
         rokae_server: RokaeServer,
-        gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, GripperServer],
+        gripper_server: Union[GripperProxy, GripperServer],
         port: int = 5555,
         transport: str = "tcp",
         bind_address: Optional[str] = None,
@@ -283,9 +282,10 @@ class RokaeZmqServer:
                             self.gripper_server.open()
                         else:
                             self.gripper_server.close()
-                quantity_map: Dict[str, List[float]] = {
+                quantity_map: Dict[str, List[float] | float] = {
                     "joint_pos_real": self.rokae_server.joint_pos_feedback.tolist(),
                     "cart_pos_real": self.rokae_server.cart_pos_feedback.tolist(),
+                    "psi": self.rokae_server.psi,
                     "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
                 result = {q: quantity_map[q] for q in quantities if q in quantity_map}
@@ -429,13 +429,6 @@ if __name__ == "__main__":
         help="Number of joints (6 or 7)",
     )
     parser.add_argument(
-        "--end_effector",
-        type=str,
-        default="none",
-        choices=["linkerhand_v10", "dahuan_gripper", "none"],
-        help="End effector type",
-    )
-    parser.add_argument(
         "--zmq_transport",
         type=str,
         default="tcp",
@@ -450,11 +443,11 @@ if __name__ == "__main__":
              "Example for 7-DOF: '-70,34,-64,105,50,0,-10'",
     )
     parser.add_argument(
-        "--gripper_slave_addr",
+        "--gripper_address",
         type=str,
         default=None,
-        help="Gripper Modbus slave address (hex format, e.g., '0x27' or '0x28'). "
-             "Only used for linkerhand_v10 gripper. Default: 0x27",
+        help="ZMQ address of standalone gripper process. Unix: ipc:///tmp/rokae_gripper_5557; Windows: tcp://127.0.0.1:5557. "
+             "Requires gripper process to be running.",
     )
     parser.add_argument(
         "--tool_mass",
@@ -552,25 +545,11 @@ if __name__ == "__main__":
         tool_ref_pos=tool_ref_pos,
     )
 
-    # 创建夹爪服务器
-    if args.end_effector == "linkerhand_v10":
-        gripper_slave_addr = 0x27  # 默认值
-        if args.gripper_slave_addr is not None:
-            try:
-                gripper_slave_addr = int(args.gripper_slave_addr, 16)
-            except ValueError:
-                logger.error(f"无效的从机地址格式: {args.gripper_slave_addr}")
-                raise
-        
-        gripper_server = LinkerhandV10Server(
-            rokae_server.robot, rokae_server.ec, slave_addr=gripper_slave_addr
-        )
-    elif args.end_effector == "dahuan_gripper":
-        gripper_server = DahuanGripperServer(rokae_server.robot, rokae_server.ec)
-    elif args.end_effector == "none":
-        gripper_server = GripperServer()
+    # 创建夹爪服务器：有 gripper_address 则用 GripperProxy，否则用 GripperServer stub（无夹爪）
+    if args.gripper_address:
+        gripper_server = GripperProxy(args.gripper_address)
     else:
-        raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
+        gripper_server = GripperServer()
 
     # 启动 ZMQ 服务器
     zmq_port = args.zmq_port
@@ -605,3 +584,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         logger.info("Shutting down...")
         zmq_server.stop()
+        gripper_server.close_socket()

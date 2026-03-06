@@ -17,8 +17,6 @@ from typing import Callable, Dict, List, Literal, Optional, Tuple, Union
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
-from .grippers.dahuan_gripper_server import DahuanGripperServer
-from .grippers.linkerhand_v10_server import LinkerhandV10Server
 from .grippers.gripper_server import GripperServer
 from .rokae_sdk import xCoreSDK_python as rokae_sdk_api
 from .rokae_sdk.xCoreSDK_python import (

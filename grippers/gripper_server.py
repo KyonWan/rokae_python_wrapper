@@ -18,3 +18,7 @@ class GripperServer:
 
     def reset_gripper(self):
         pass
+
+    def close_socket(self) -> None:
+        """空实现，便于与 GripperProxy 统一调用。GripperServer 无套接字。"""
+        pass

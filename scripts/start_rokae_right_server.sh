@@ -1,15 +1,44 @@
 #!/bin/bash
 # 启动右臂Rokae服务器
-# 机器人IP: 192.168.71.160, 主机IP: 192.168.71.230, 端口: 5001
+# 当 end_effector 为 dahuan_gripper 或 linkerhand_v10 时，会先启动夹爪独立进程
+
+ROBOT_IP=192.168.71.160
+HOST_IP=192.168.71.254
+ZMQ_PORT=5556
+GRIPPER_PORT=5558
+END_EFFECTOR=none
+# END_EFFECTOR=linkerhand_v10  # 使用灵巧手时取消注释
+# END_EFFECTOR=dahuan_gripper  # 使用大寰夹爪时取消注释
+
+cleanup() {
+    [ -n "$GRIPPER_PID" ] && kill $GRIPPER_PID 2>/dev/null
+    exit 0
+}
+
+if [ "$END_EFFECTOR" != "none" ]; then
+    trap cleanup SIGINT SIGTERM
+    echo "启动夹爪进程（端口$GRIPPER_PORT）..."
+    python -m rokae_python_wrapper.rokae_gripper_server \
+        --robot_ip=$ROBOT_IP \
+        --joint_num=7 \
+        --end_effector=$END_EFFECTOR \
+        --gripper_port=$GRIPPER_PORT \
+        --gripper_slave_addr=0x27 \
+        > rokae_right_gripper.log 2>&1 &
+    GRIPPER_PID=$!
+    sleep 1
+    GRIPPER_ARG="--gripper_address=ipc:///tmp/rokae_gripper_$GRIPPER_PORT"
+else
+    GRIPPER_ARG=""
+fi
 
 python -m rokae_python_wrapper.rokae_zmq_server \
-    --robot_ip=192.168.71.160 \
-    --host_ip=192.168.71.254 \
-    --zmq_port=5556 \
+    --robot_ip=$ROBOT_IP \
+    --host_ip=$HOST_IP \
+    --zmq_port=$ZMQ_PORT \
     --zmq_transport=ipc \
     --joint_num=7 \
-    --end_effector=none \
     --q_drag="15,70,75,60,20,0,0" \
-    --gripper_slave_addr=0x27 \
     --tool_ref_pos="0,0,0,0,0,0" \
-    --tool_end_pos="0,0,0,0,0,0"
+    --tool_end_pos="0,0,0,0,0,0" \
+    $GRIPPER_ARG

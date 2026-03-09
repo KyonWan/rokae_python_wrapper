@@ -44,6 +44,37 @@ class LinkerhandV10Server(GripperServer):
         """重置灵巧手"""
         self.activate_gripper()
 
+    def set_joint_angles(self, angles):
+        """直接设置灵巧手10个关节角度
+        
+        Args:
+            angles: 长度为10的可迭代对象，每个元素在[0, 255]之间
+
+        Returns:
+            bool: 写入是否成功
+        """
+        if len(angles) != 10:
+            raise ValueError(f"angles must have length 10, got {len(angles)}")
+
+        # 将输入夹紧到 [0, 255] 且转为 int，避免非法值写入寄存器
+        sanitized = []
+        for a in angles:
+            try:
+                v = int(a)
+            except (TypeError, ValueError):
+                raise ValueError(f"Invalid angle value: {a!r}") from None
+            if v < 0:
+                v = 0
+            elif v > 255:
+                v = 255
+            sanitized.append(v)
+
+        success = self._write_angles(sanitized)
+        if success:
+            # 这里不强行更新 binary_gripper_pose，因为任意角度不一定对应简单的开/合状态
+            time.sleep(0.01)
+        return success
+
     def _write_angles(self, angles):
         """分块写入关节角度到灵巧手
         

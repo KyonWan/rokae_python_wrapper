@@ -1,8 +1,11 @@
+import logging
+import threading
 import time
 import numpy as np
 from .gripper_server import GripperServer
 from ..rokae_sdk.xCoreSDK_python import PyTypeVectorInt
-import threading
+
+logger = logging.getLogger(__name__)
 
 class DahuanGripperServer(GripperServer):
     def __init__(self,rokae_robot,ec):
@@ -47,6 +50,11 @@ class DahuanGripperServer(GripperServer):
             return
         self.robot.XPRWModbusRTUReg(0x01, 0x06, 0x0103, "int16", 1, self.close_cmd, False, self.ec)
         self.binary_gripper_pose = 0
+
+    def set_joint_angles(self, angles: list) -> bool:
+        """大寰夹爪不支持关节角度控制，仅支持 open/close。"""
+        logger.error("DahuanGripperServer 不支持 set_joint_angles，仅支持 open/close")
+        return False
 
     def move(self, position: int):
         """Move the gripper to a specific position in range [0, 1000]

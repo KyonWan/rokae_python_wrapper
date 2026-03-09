@@ -17,8 +17,7 @@ import msgpack
 import numpy as np
 import zmq
 
-from .grippers.dahuan_gripper_server import DahuanGripperServer
-from .grippers.linkerhand_v10_server import LinkerhandV10Server
+from .grippers.gripper_proxy import GripperProxy
 from .grippers.gripper_server import GripperServer
 from .rokae_server import RokaeServer
 
@@ -58,7 +57,7 @@ class RokaeZmqServer:
     def __init__(
         self,
         rokae_server: RokaeServer,
-        gripper_server: Union[LinkerhandV10Server, DahuanGripperServer, GripperServer],
+        gripper_server: Union[GripperProxy, GripperServer],
         port: int = 5555,
         transport: str = "tcp",
         bind_address: Optional[str] = None,
@@ -154,12 +153,14 @@ class RokaeZmqServer:
             
             elif method == "set_target_joint_pos":
                 joint_pos = np.array(params.get("joint_pos"))
-                self.rokae_server.set_target_joint_pos(joint_pos)
+                interpolate_time = params.get("interpolate_time")
+                self.rokae_server.set_target_joint_pos(joint_pos, interpolate_time)
                 return {"success": True, "result": None}
             
             elif method == "set_target_cart_pos":
                 cart_pos = np.array(params.get("cart_pos"))
-                self.rokae_server.set_target_cart_pos(cart_pos)
+                interpolate_time = params.get("interpolate_time")
+                self.rokae_server.set_target_cart_pos(cart_pos, interpolate_time)
                 return {"success": True, "result": None}
             
             elif method == "set_target_cart_vel":
@@ -176,6 +177,29 @@ class RokaeZmqServer:
                 if self.gripper_server is not None:
                     self.gripper_server.close()
                 return {"success": True, "result": None}
+            
+            elif method == "set_hand_angles":
+                # 直接设置灵巧手10个关节角度，用于交互式调试
+                if self.gripper_server is None or not hasattr(self.gripper_server, "set_joint_angles"):
+                    return {
+                        "success": False,
+                        "error": "Gripper server does not support joint angle control",
+                    }
+                angles = params.get("angles")
+                if not isinstance(angles, list):
+                    return {
+                        "success": False,
+                        "error": "Parameter 'angles' must be a list of 10 integers",
+                    }
+                try:
+                    success = self.gripper_server.set_joint_angles(angles)
+                except Exception as e:
+                    logger.error(f"set_hand_angles failed: {e}", exc_info=True)
+                    return {
+                        "success": False,
+                        "error": str(e),
+                    }
+                return {"success": bool(success), "result": None}
             
             elif method == "get_state":
                 quantities = params.get("quantities", [])
@@ -234,14 +258,20 @@ class RokaeZmqServer:
                 action_value = params.get("action_value")  # list of floats
                 gripper_pos = params.get("gripper_pos")  # 0 or 1 or None
                 quantities = params.get("quantities", ["joint_pos_real", "gripper_pos"])
+
+                # 仅在关节/笛卡尔位置控制下使用 interpolate_time；cart_vel 不需要
+                if action_type in ("joint_pos", "cart_pos"):
+                    interpolate_time = params.get("interpolate_time")
+                else:
+                    interpolate_time = 0.0
                 if isinstance(quantities, str):
                     quantities = quantities.split(",")
                 if action_value is not None:
                     arr = np.array(action_value, dtype=np.float64)
                     if action_type == "joint_pos":
-                        self.rokae_server.set_target_joint_pos(arr)
+                        self.rokae_server.set_target_joint_pos(arr, interpolate_time)
                     elif action_type == "cart_pos":
-                        self.rokae_server.set_target_cart_pos(arr)
+                        self.rokae_server.set_target_cart_pos(arr, interpolate_time)
                     elif action_type == "cart_vel":
                         self.rokae_server.set_target_cart_vel(arr)
                     else:
@@ -252,9 +282,10 @@ class RokaeZmqServer:
                             self.gripper_server.open()
                         else:
                             self.gripper_server.close()
-                quantity_map: Dict[str, List[float]] = {
+                quantity_map: Dict[str, List[float] | float] = {
                     "joint_pos_real": self.rokae_server.joint_pos_feedback.tolist(),
                     "cart_pos_real": self.rokae_server.cart_pos_feedback.tolist(),
+                    "psi": self.rokae_server.psi,
                     "gripper_pos": [self.gripper_server.binary_gripper_pose],
                 }
                 result = {q: quantity_map[q] for q in quantities if q in quantity_map}
@@ -398,13 +429,6 @@ if __name__ == "__main__":
         help="Number of joints (6 or 7)",
     )
     parser.add_argument(
-        "--end_effector",
-        type=str,
-        default="none",
-        choices=["linkerhand_v10", "dahuan_gripper", "none"],
-        help="End effector type",
-    )
-    parser.add_argument(
         "--zmq_transport",
         type=str,
         default="tcp",
@@ -419,11 +443,11 @@ if __name__ == "__main__":
              "Example for 7-DOF: '-70,34,-64,105,50,0,-10'",
     )
     parser.add_argument(
-        "--gripper_slave_addr",
+        "--gripper_address",
         type=str,
         default=None,
-        help="Gripper Modbus slave address (hex format, e.g., '0x27' or '0x28'). "
-             "Only used for linkerhand_v10 gripper. Default: 0x27",
+        help="ZMQ address of standalone gripper process. Unix: ipc:///tmp/rokae_gripper_5557; Windows: tcp://127.0.0.1:5557. "
+             "Requires gripper process to be running.",
     )
     parser.add_argument(
         "--tool_mass",
@@ -435,25 +459,25 @@ if __name__ == "__main__":
         "--tool_cog",
         type=str,
         default=None,
-        help="Tool center of mass as 'x,y,z' in meters. If not set, RokaeServer default is used.",
+        help="Tool center of mass as 'x,y,z' in millimeters. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_inertia",
         type=str,
         default=None,
-        help="Tool inertia tensor as 'ix,iy,iz'. If not set, RokaeServer default is used.",
+        help="Tool inertia tensor as 'ix,iy,iz' in kg*mm^2. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_end_pos",
         type=str,
         default=None,
-        help="Tool end pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+        help="Tool end pose '[x,y,z,rx,ry,rz]' where x,y,z are in millimeters and rx,ry,rz are in degrees. If not set, RokaeServer default is used.",
     )
     parser.add_argument(
         "--tool_ref_pos",
         type=str,
         default=None,
-        help="Tool reference pose '[x,y,z,rx,ry,rz]' in meters and radians. If not set, RokaeServer default is used.",
+        help="Tool reference pose '[x,y,z,rx,ry,rz]' where x,y,z are in millimeters and rx,ry,rz are in degrees. If not set, RokaeServer default is used.",
     )
 
     args = parser.parse_args()
@@ -476,10 +500,38 @@ if __name__ == "__main__":
             raise ValueError(f"{name} should have {expected_len} comma-separated values, got {len(parts)}: {str_value}")
         return np.array([float(x) for x in parts], dtype=np.float64)
 
-    tool_cog = _parse_vec(args.tool_cog, 3, "tool_cog")
-    tool_inertia = _parse_vec(args.tool_inertia, 3, "tool_inertia")
-    tool_end_pos = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
-    tool_ref_pos = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+    # 用户输入单位：
+    #   tool_cog: mm
+    #   tool_inertia: kg*mm^2
+    #   tool_end_pos / tool_ref_pos: [x,y,z,rx,ry,rz] 其中 x,y,z 为 mm，rx,ry,rz 为 degree
+    # 转换为 RokaeServer 期望的内部单位：
+    #   cog: m
+    #   inertia: kg*m^2
+    #   end_pos / ref_pos: [m,rad]
+    tool_cog_mm = _parse_vec(args.tool_cog, 3, "tool_cog")
+    tool_inertia_kg_mm2 = _parse_vec(args.tool_inertia, 3, "tool_inertia")
+    tool_end_pos_raw = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
+    tool_ref_pos_raw = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+
+    tool_cog = None
+    if tool_cog_mm is not None:
+        tool_cog = tool_cog_mm / 1000.0  # mm -> m
+
+    tool_inertia = None
+    if tool_inertia_kg_mm2 is not None:
+        tool_inertia = tool_inertia_kg_mm2 * 1e-6  # kg*mm^2 -> kg*m^2
+
+    tool_end_pos = None
+    if tool_end_pos_raw is not None:
+        tool_end_pos = tool_end_pos_raw.copy()
+        tool_end_pos[:3] = tool_end_pos[:3] / 1000.0  # mm -> m
+        tool_end_pos[3:] = tool_end_pos[3:] * M_PI / 180.0  # deg -> rad
+
+    tool_ref_pos = None
+    if tool_ref_pos_raw is not None:
+        tool_ref_pos = tool_ref_pos_raw.copy()
+        tool_ref_pos[:3] = tool_ref_pos[:3] / 1000.0  # mm -> m
+        tool_ref_pos[3:] = tool_ref_pos[3:] * M_PI / 180.0  # deg -> rad
 
     rokae_server = RokaeServer(
         args.robot_ip,
@@ -493,25 +545,11 @@ if __name__ == "__main__":
         tool_ref_pos=tool_ref_pos,
     )
 
-    # 创建夹爪服务器
-    if args.end_effector == "linkerhand_v10":
-        gripper_slave_addr = 0x27  # 默认值
-        if args.gripper_slave_addr is not None:
-            try:
-                gripper_slave_addr = int(args.gripper_slave_addr, 16)
-            except ValueError:
-                logger.error(f"无效的从机地址格式: {args.gripper_slave_addr}")
-                raise
-        
-        gripper_server = LinkerhandV10Server(
-            rokae_server.robot, rokae_server.ec, slave_addr=gripper_slave_addr
-        )
-    elif args.end_effector == "dahuan_gripper":
-        gripper_server = DahuanGripperServer(rokae_server.robot, rokae_server.ec)
-    elif args.end_effector == "none":
-        gripper_server = GripperServer()
+    # 创建夹爪服务器：有 gripper_address 则用 GripperProxy，否则用 GripperServer stub（无夹爪）
+    if args.gripper_address:
+        gripper_server = GripperProxy(args.gripper_address)
     else:
-        raise ValueError(f"无效的末端执行器类型: {args.end_effector}")
+        gripper_server = GripperServer()
 
     # 启动 ZMQ 服务器
     zmq_port = args.zmq_port
@@ -546,3 +584,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         logger.info("Shutting down...")
         zmq_server.stop()
+        gripper_server.close_socket()

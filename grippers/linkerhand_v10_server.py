@@ -1,8 +1,10 @@
+import logging
 import time
 import numpy as np
 from .gripper_server import GripperServer
 from ..rokae_sdk.xCoreSDK_python import PyTypeVectorInt
-import threading
+
+logger = logging.getLogger(__name__)
 
 class LinkerhandV10Server(GripperServer):
     """灵心巧手V10控制服务器
@@ -38,7 +40,7 @@ class LinkerhandV10Server(GripperServer):
         """激活灵巧手"""
         # 灵心巧手可能不需要特殊的激活指令，这里可以留空或实现具体激活逻辑
         self.binary_gripper_pose = 0
-        print("灵巧手已激活")
+        logger.info("灵巧手已激活")
 
     def reset_gripper(self):
         """重置灵巧手"""
@@ -95,32 +97,43 @@ class LinkerhandV10Server(GripperServer):
             buffer = angles[offset:offset + chunk_size]
             buffer_vector = PyTypeVectorInt(buffer)
 
+            # 每次调用前重置 ec，避免上次错误残留
+            self.ec["ec"] = 0
+            self.ec["message"] = ""
+
             # 写入寄存器：单个用0x06，多个用0x10
             if chunk_size == 1:
                 self.robot.XPRWModbusRTUReg(
-                    self.slave_addr, 
-                    0x06, 
-                    self.start_addr + offset, 
-                    "uint16", 
-                    1, 
-                    buffer_vector, 
-                    False, 
-                    self.ec
+                    self.slave_addr,
+                    0x06,
+                    self.start_addr + offset,
+                    "uint16",
+                    1,
+                    buffer_vector,
+                    False,
+                    self.ec,
                 )
             else:
                 self.robot.XPRWModbusRTUReg(
-                    self.slave_addr, 
-                    0x10, 
-                    self.start_addr + offset, 
-                    "uint16", 
-                    chunk_size, 
-                    buffer_vector, 
-                    False, 
-                    self.ec
+                    self.slave_addr,
+                    0x10,
+                    self.start_addr + offset,
+                    "uint16",
+                    chunk_size,
+                    buffer_vector,
+                    False,
+                    self.ec,
                 )
 
             if self.ec["ec"]:
-                print(f"灵巧手写入失败 (offset={offset}): {self.ec}")
+                logger.error(
+                    "灵巧手 Modbus 写入失败: slave_addr=0x%02X, reg=0x%04X, ec=%s. "
+                    "请检查: 1) 灵巧手从机地址是否与硬件一致(左臂0x28/右臂0x27); "
+                    "2) 机器人是否已上电; 3) 电气连接是否正常",
+                    self.slave_addr,
+                    self.start_addr + offset,
+                    self.ec,
+                )
                 write_success = False
                 break
 
@@ -140,7 +153,7 @@ class LinkerhandV10Server(GripperServer):
             self.binary_gripper_pose = 1
             time.sleep(0.01)  # 等待灵巧手执行
         else:
-            print("灵巧手打开失败")
+            logger.warning("灵巧手打开失败")
 
     def close(self):
         """闭合灵巧手（上层接口：0）"""
@@ -153,7 +166,7 @@ class LinkerhandV10Server(GripperServer):
             self.binary_gripper_pose = 0
             time.sleep(0.01)  # 等待灵巧手执行
         else:
-            print("灵巧手闭合失败")
+            logger.warning("灵巧手闭合失败")
 
     def close_slow(self):
         """缓慢闭合灵巧手（与close相同实现）"""

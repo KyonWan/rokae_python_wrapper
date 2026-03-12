@@ -25,7 +25,7 @@ python -m rokae_python_wrapper.rokae_gripper_server \
     --end_effector=linkerhand_v10 \
     --gripper_port=5557 \
     --gripper_slave_addr=0x28 \
-    > rokae_left_gripper.log 2>&1 &
+    2>&1 | tee -a rokae_left_gripper.log &
 LEFT_GRIPPER_PID=$!
 
 echo "启动右臂夹爪进程（端口5558）..."
@@ -35,7 +35,7 @@ python -m rokae_python_wrapper.rokae_gripper_server \
     --end_effector=linkerhand_v10 \
     --gripper_port=5558 \
     --gripper_slave_addr=0x27 \
-    > rokae_right_gripper.log 2>&1 &
+    2>&1 | tee -a rokae_right_gripper.log &
 RIGHT_GRIPPER_PID=$!
 
 sleep 1

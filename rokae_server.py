@@ -89,9 +89,12 @@ class RokaeServer:
     # 常量定义
     CONTROL_PERIOD: float = 0.001  # 控制周期（秒）
     CART_VEL_TIMEOUT: float = 0.2  # 笛卡尔速度命令超时（秒）
-    MAX_LINEAR_VEL: float = 0.2  # 最大线速度（米/秒）
-    MAX_ANGULAR_VEL: float = 0.5  # 最大角速度（弧度/秒）
+    MAX_LINEAR_VEL: float = 0.2      # 最大线速度（米/秒）
+    MAX_ANGULAR_VEL: float = 0.5     # 最大角速度（弧度/秒）
+    MAX_LINEAR_ACC: float = 2.0      # 最大线加速度（米/秒^2）
+    MAX_ANGULAR_ACC: float = 2.0     # 最大角加速度（弧度/秒^2）
     MAX_JOINT_VEL: float = M_PI / 2  # 最大关节速度（弧度/秒）
+    MAX_JOINT_ACC: float = M_PI      # 最大关节加速度（弧度/秒^2）
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 500, 500, 500]
@@ -199,6 +202,8 @@ class RokaeServer:
         self.cart_vel_feedback: np.ndarray = np.zeros(6, dtype=np.float64) # 末端相对于基座标系的速度
         self.ext_wrench: np.ndarray = np.zeros(6, dtype=np.float64) # 末端受到的力和力矩, 相对于基座标系
         self.psi: float = 0.0  # 臂角, 弧度, 当前版本不对臂角控制，将反馈值下发，当作指令值。非7轴时为 0.0
+        self.joint_vel_cmd: np.ndarray = np.zeros(self.joint_num, dtype=np.float64) # 关节速度命令, 弧度/秒
+        self.cart_vel_cmd: np.ndarray = np.zeros(6, dtype=np.float64) # 末端相对于基座标系的速度命令, 米/秒
 
         # 控制命令
         self.target_cart_pos: np.ndarray = np.zeros(6, dtype=np.float64)
@@ -489,18 +494,33 @@ class RokaeServer:
             """笛卡尔位置回调函数, 返回值为末端相对于基座标系的位姿"""
             self._update_proprioceptive_data()
 
+            last_cart_pos = self.cart_pos_cmd.copy()
             if self.interpolate_num > 0:
-                self.cart_pos_cmd = self.cart_pos_cmd + (self.target_cart_pos - self.cart_pos_cmd) / self.interpolate_num
+                # 平移线性插值，旋转用 rotvec 测地线插值（避免欧拉角跳变和万向锁）
+                alpha = 1.0 / self.interpolate_num
+                self.cart_pos_cmd[:3] = self.cart_pos_cmd[:3] + (self.target_cart_pos[:3] - self.cart_pos_cmd[:3]) * alpha
+                R_cur = R.from_euler("xyz", self.cart_pos_cmd[3:], degrees=False)
+                R_tgt = R.from_euler("xyz", self.target_cart_pos[3:], degrees=False)
+                R_rel = R_cur.inv() * R_tgt
+                rotvec = R_rel.as_rotvec()
+                R_cmd = R_cur * R.from_rotvec(rotvec * alpha)
+                self.cart_pos_cmd[3:] = R_cmd.as_euler("xyz", degrees=False)
                 self.interpolate_num -= 1
             else:
-                self.cart_pos_cmd = self.target_cart_pos
+                self.cart_pos_cmd = self.target_cart_pos.copy()
 
-            self.cart_pos_cmd = self._cart_vel_saturate(
-                current_cart_pos=self.cart_pos_cmd,
-                target_cart_pos=self.target_cart_pos,
+
+            last_cart_vel = self.cart_vel_cmd.copy()
+
+            self.cart_pos_cmd, self.cart_vel_cmd = self._cart_vel_saturate(
+                current_cart_pos=last_cart_pos,
+                last_cart_vel=last_cart_vel,
+                target_cart_pos=self.cart_pos_cmd,
                 period=self.CONTROL_PERIOD,
                 v_lin_max=self.MAX_LINEAR_VEL,
                 v_ang_max=self.MAX_ANGULAR_VEL,
+                a_lin_max=self.MAX_LINEAR_ACC,
+                a_ang_max=self.MAX_ANGULAR_ACC,
             )
 
             # 更新笛卡尔位置命令的SDK类型
@@ -552,19 +572,26 @@ class RokaeServer:
         def joint_pos_callback() -> JointPosition:
             """关节位置回调函数"""
             self._update_proprioceptive_data()
-
+            last_joint_pos = self.joint_pos_cmd.copy()
             if self.interpolate_num > 0:
                 self.joint_pos_cmd = self.joint_pos_cmd + (self.target_joint_pos - self.joint_pos_cmd) / self.interpolate_num
                 self.interpolate_num -= 1
             else:
                 self.joint_pos_cmd = self.target_joint_pos
 
+            last_joint_vel = self.joint_vel_cmd.copy()
+
             self.joint_pos_cmd = self._joint_vel_saturate(
-                last_joint_pos=self.joint_pos_cmd,
-                target_joint_pos=self.target_joint_pos,
+                last_joint_pos=last_joint_pos,
+                last_joint_vel=last_joint_vel,
+                target_joint_pos=self.joint_pos_cmd,
                 period=self.CONTROL_PERIOD,
                 max_joint_vel=np.full(self.joint_num, self.MAX_JOINT_VEL, dtype=np.float64),
+                max_joint_acc=np.full(self.joint_num, self.MAX_JOINT_ACC, dtype=np.float64),
             )
+
+            # 更新内部命令速度估计，供下一次加速度约束使用
+            self.joint_vel_cmd = (self.joint_pos_cmd - last_joint_pos) / self.CONTROL_PERIOD
 
             joint_pos_cmd_rokae: JointPosition = JointPosition(joints=self.joint_pos_cmd.tolist())
 
@@ -640,91 +667,128 @@ class RokaeServer:
     def _joint_vel_saturate(
         self,
         last_joint_pos: np.ndarray,
+        last_joint_vel: np.ndarray,
         target_joint_pos: np.ndarray,
         period: float,
         max_joint_vel: np.ndarray,
+        max_joint_acc: np.ndarray,
     ) -> np.ndarray:
-        """关节速度饱和函数
+        """关节速度 + 加速度饱和函数
         
         Args:
             last_joint_pos: 上一时刻关节位置（弧度）
+            last_joint_vel: 上一时刻关节速度（弧度/秒）
             target_joint_pos: 目标关节位置（弧度）
             period: 控制周期（秒）
             max_joint_vel: 最大关节速度（弧度/秒）
+            max_joint_acc: 最大关节加速度（弧度/秒^2）
         
         Returns:
             饱和后的关节位置列表（弧度）
         """
-        joint_vel = (target_joint_pos - last_joint_pos) / period
+        # 基于位置误差得到期望速度（无加速度约束）
+        desired_vel = (target_joint_pos - last_joint_pos) / period
+        desired_vel = np.clip(desired_vel, -max_joint_vel, max_joint_vel)
+
+        # 先根据加速度限制对速度进行二次约束：v_new = v_last + a * dt，且 |a| <= max_acc
+        raw_acc = (desired_vel - last_joint_vel) / period
+        acc = np.clip(raw_acc, -max_joint_acc, max_joint_acc)
+        joint_vel = last_joint_vel + acc * period
         joint_vel = np.clip(joint_vel, -max_joint_vel, max_joint_vel)
+
         joint_pos = last_joint_pos + joint_vel * period
         return joint_pos
 
     def _cart_vel_saturate(
         self,
         current_cart_pos: np.ndarray,
+        last_cart_vel: np.ndarray,
         target_cart_pos: np.ndarray,
         period: float,
         v_lin_max: float,
         v_ang_max: float,
-    ) -> np.ndarray:
-        """Cartesian velocity saturation (SE(3) style)
-
+        a_lin_max: float,
+        a_ang_max: float,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Cartesian velocity + acceleration saturation (SE(3) style)
+        
         Args:
             current_cart_pos: current Cartesian pose [x, y, z, rx, ry, rz]
+            last_cart_vel: last commanded Cartesian velocity [vx, vy, vz, wx, wy, wz]
             target_cart_pos: target Cartesian pose  [x, y, z, rx, ry, rz]
             period: control period [s]
             v_lin_max: max linear velocity [m/s]
             v_ang_max: max angular velocity [rad/s]
-
+            a_lin_max: max linear acceleration [m/s^2]
+            a_ang_max: max angular acceleration [rad/s^2]
+        
         Returns:
-            Saturated Cartesian pose [x, y, z, rx, ry, rz]
+            (Saturated Cartesian pose [x, y, z, rx, ry, rz],
+             Saturated Cartesian velocity [vx, vy, vz, wx, wy, wz])
         """
-
+        
         # =====================
         # Linear part
         # =====================
         delta_pos = target_cart_pos[:3] - current_cart_pos[:3]
-        v_lin = delta_pos / period
-
-        lin_speed = np.linalg.norm(v_lin)
+        desired_v_lin = delta_pos / period
+        lin_speed = np.linalg.norm(desired_v_lin)
         if lin_speed > v_lin_max:
-            v_lin = v_lin / lin_speed * v_lin_max
-
+            desired_v_lin = desired_v_lin / lin_speed * v_lin_max
+        
+        raw_a_lin = (desired_v_lin - last_cart_vel[:3]) / period
+        if np.linalg.norm(raw_a_lin) > a_lin_max:
+            raw_a_lin = raw_a_lin / np.linalg.norm(raw_a_lin) * a_lin_max
+        v_lin = last_cart_vel[:3] + raw_a_lin * period
+        if np.linalg.norm(v_lin) > v_lin_max:
+            v_lin = v_lin / np.linalg.norm(v_lin) * v_lin_max
+        
         pos_sat = current_cart_pos[:3] + v_lin * period
-
+        
         # =====================
         # Angular part (SO(3))
         # =====================
         R_curr = R.from_euler("xyz", current_cart_pos[3:], degrees=False)
         R_target = R.from_euler("xyz", target_cart_pos[3:], degrees=False)
-
+        
         # Relative rotation: from current to target (body frame)
         R_rel = R_curr.inv() * R_target
-
-        # Rotation vector (axis * angle), norm = rotation angle [rad]
         rotvec = R_rel.as_rotvec()
-        v_ang = rotvec / period
-
-        ang_speed = np.linalg.norm(v_ang)
+        desired_v_ang_body = rotvec / period
+        
+        # last_cart_vel 为 base 系；转为 body 系后与 desired_v_ang_body 做加速度饱和
+        last_v_ang_body = R_curr.inv().apply(last_cart_vel[3:])
+        ang_speed = np.linalg.norm(desired_v_ang_body)
         if ang_speed > v_ang_max:
-            v_ang = v_ang / ang_speed * v_ang_max
-
-        # Integrate one step in body frame
-        R_step = R.from_rotvec(v_ang * period)
+            desired_v_ang_body = desired_v_ang_body / ang_speed * v_ang_max
+        
+        raw_a_ang = (desired_v_ang_body - last_v_ang_body) / period
+        if np.linalg.norm(raw_a_ang) > a_ang_max:
+            raw_a_ang = raw_a_ang / np.linalg.norm(raw_a_ang) * a_ang_max
+        v_ang_body = last_v_ang_body + raw_a_ang * period
+        if np.linalg.norm(v_ang_body) > v_ang_max:
+            v_ang_body = v_ang_body / np.linalg.norm(v_ang_body) * v_ang_max
+        
+        # Body 系积分：R_sat = R_curr * R_step
+        R_step = R.from_rotvec(v_ang_body * period)
         R_sat = R_curr * R_step
-
+        v_ang = R_curr.apply(v_ang_body)  # 输出 base 系供下一帧 last_cart_vel
+        
         rpy_sat = R_sat.as_euler("xyz", degrees=False)
-
+        
         # =====================
         # Output
         # =====================
         cart_pose_sat = np.zeros(6, dtype=np.float64)
         cart_pose_sat[:3] = pos_sat
         cart_pose_sat[3:] = rpy_sat
-
+        
         # Normalize angles to [-pi, pi)
         cart_pose_sat[3:] = (cart_pose_sat[3:] + np.pi) % (2 * np.pi) - np.pi
-
-        return cart_pose_sat
+        
+        cart_vel_sat = np.zeros(6, dtype=np.float64)
+        cart_vel_sat[:3] = v_lin
+        cart_vel_sat[3:] = v_ang
+        
+        return cart_pose_sat, cart_vel_sat
 

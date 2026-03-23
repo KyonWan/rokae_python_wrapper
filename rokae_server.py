@@ -98,7 +98,7 @@ class RokaeServer:
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 500, 500, 500]
-    JOINT_IMPEDANCE_7DOF: List[float] = [3000, 3000, 3000, 3000, 500, 500, 500]
+    JOINT_IMPEDANCE_7DOF: List[float] = [1000, 1000, 700, 700, 300, 300, 300]
     CART_IMPEDANCE: List[float] = [2000, 2000, 2000, 300, 300, 300]
 
     # 默认工具参数（可被实例级参数覆盖）
@@ -107,6 +107,10 @@ class RokaeServer:
     TOOL_INERTIA_TENSOR: np.ndarray = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_END_POS: np.ndarray = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
     TOOL_REF_POS: np.ndarray = np.zeros(6, dtype=np.float64)
+
+    # [debug] 一阶低通滤波相关参数
+    LOOKAHEAD_TIME: float = 0.05  # 50ms 前瞻平滑时间，值越大越平滑但延迟越高
+    # [debug end]
 
     def __init__(
         self,
@@ -491,27 +495,29 @@ class RokaeServer:
             )
 
         def cart_pos_callback() -> CartesianPosition:
-            """笛卡尔位置回调函数, 返回值为末端相对于基座标系的位姿"""
+            """笛卡尔位置回调函数：使用一阶低通滤波（EMA）平滑轨迹"""
             self._update_proprioceptive_data()
-
             last_cart_pos = self.cart_pos_cmd.copy()
-            if self.interpolate_num > 0:
-                # 平移线性插值，旋转用 rotvec 测地线插值（避免欧拉角跳变和万向锁）
-                alpha = 1.0 / self.interpolate_num
-                self.cart_pos_cmd[:3] = self.cart_pos_cmd[:3] + (self.target_cart_pos[:3] - self.cart_pos_cmd[:3]) * alpha
-                R_cur = R.from_euler("xyz", self.cart_pos_cmd[3:], degrees=False)
-                R_tgt = R.from_euler("xyz", self.target_cart_pos[3:], degrees=False)
-                R_rel = R_cur.inv() * R_tgt
-                rotvec = R_rel.as_rotvec()
-                R_cmd = R_cur * R.from_rotvec(rotvec * alpha)
-                self.cart_pos_cmd[3:] = R_cmd.as_euler("xyz", degrees=False)
-                self.interpolate_num -= 1
-            else:
-                self.cart_pos_cmd = self.target_cart_pos.copy()
-
-
             last_cart_vel = self.cart_vel_cmd.copy()
 
+            # 计算滤波系数 alpha (当 LOOKAHEAD_TIME 为 0 时，alpha=1，即无滤波直接跳转)
+            alpha = self.CONTROL_PERIOD / (self.CONTROL_PERIOD + self.LOOKAHEAD_TIME)
+
+            # 1. 笛卡尔平移平滑 (x, y, z)
+            self.cart_pos_cmd[:3] = self.cart_pos_cmd[:3] + (self.target_cart_pos[:3] - self.cart_pos_cmd[:3]) * alpha
+
+            # 2. 笛卡尔旋转平滑 (rx, ry, rz)，使用基于四元数/旋转向量的测地线插值，防止万向锁或欧拉角突变
+            R_cur = R.from_euler("xyz", self.cart_pos_cmd[3:], degrees=False)
+            R_tgt = R.from_euler("xyz", self.target_cart_pos[3:], degrees=False)
+            
+            # 计算当前姿态到目标姿态的相对旋转
+            R_rel = R_cur.inv() * R_tgt
+            
+            # 将相对旋转向量缩放 alpha 倍，并叠加回当前姿态
+            R_cmd = R_cur * R.from_rotvec(R_rel.as_rotvec() * alpha)
+            self.cart_pos_cmd[3:] = R_cmd.as_euler("xyz", degrees=False)
+
+            # 3. 速度和加速度极限饱和截断 (双重保险，防止剧烈突变扯坏机械臂)
             self.cart_pos_cmd, self.cart_vel_cmd = self._cart_vel_saturate(
                 current_cart_pos=last_cart_pos,
                 last_cart_vel=last_cart_vel,
@@ -528,6 +534,7 @@ class RokaeServer:
 
             if self.joint_num == 7:
                 cart_pos_cmd_rokae.hasElbow = True
+                # 注意：如果臂角（elbow）也剧烈抖动，这里同样可以对 target_psi 做 EMA 平滑
                 cart_pos_cmd_rokae.elbow = self.target_psi
 
             if self.__terminate_realtime_loop:
@@ -570,17 +577,18 @@ class RokaeServer:
             return cart_pos_cmd_rokae
 
         def joint_pos_callback() -> JointPosition:
-            """关节位置回调函数"""
+            """关节位置回调函数：使用一阶低通滤波（EMA）平滑轨迹"""
             self._update_proprioceptive_data()
             last_joint_pos = self.joint_pos_cmd.copy()
-            if self.interpolate_num > 0:
-                self.joint_pos_cmd = self.joint_pos_cmd + (self.target_joint_pos - self.joint_pos_cmd) / self.interpolate_num
-                self.interpolate_num -= 1
-            else:
-                self.joint_pos_cmd = self.target_joint_pos
-
             last_joint_vel = self.joint_vel_cmd.copy()
 
+            # 计算滤波系数 alpha
+            alpha = self.CONTROL_PERIOD / (self.CONTROL_PERIOD + self.LOOKAHEAD_TIME)
+
+            # 1. 关节角度平滑
+            self.joint_pos_cmd = self.joint_pos_cmd + (self.target_joint_pos - self.joint_pos_cmd) * alpha
+
+            # 2. 速度和加速度极限饱和截断
             self.joint_pos_cmd = self._joint_vel_saturate(
                 last_joint_pos=last_joint_pos,
                 last_joint_vel=last_joint_vel,
@@ -601,6 +609,7 @@ class RokaeServer:
                 logger.debug("实时控制循环已终止")
 
             return joint_pos_cmd_rokae
+            # [debug end]
 
         # 返回对应的回调函数
         callback_map: Dict[str, Callable] = {

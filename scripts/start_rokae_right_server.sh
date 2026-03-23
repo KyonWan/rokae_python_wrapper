@@ -38,7 +38,7 @@ python -m rokae_python_wrapper.rokae_zmq_server \
     --zmq_port=$ZMQ_PORT \
     --zmq_transport=ipc \
     --joint_num=7 \
-    --q_drag="15,70,75,60,20,0,0" \
+    --q_drag="-117,-60,81,98,-28.9,16,0" \
     --tool_ref_pos="0,0,0,0,0,0" \
     --tool_end_pos="0,0,0,0,0,0" \
     $GRIPPER_ARG

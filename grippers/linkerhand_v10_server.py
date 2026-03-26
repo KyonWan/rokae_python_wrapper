@@ -10,7 +10,14 @@ class LinkerhandV10Server(GripperServer):
     """灵心巧手V10控制服务器
     上层接口仍然是0/1状态（0=闭合，1=张开），底层自动转换为10个关节角度并下发
     """
-    def __init__(self, rokae_robot, ec, slave_addr: int = 0x27):
+    def __init__(
+        self, 
+        rokae_robot, 
+        ec, 
+        slave_addr: int = 0x27,
+        open_angles=None, 
+        close_angles=None
+    ):
         """
         初始化灵巧手服务器
 
@@ -18,6 +25,8 @@ class LinkerhandV10Server(GripperServer):
             rokae_robot: Rokae机器人对象
             ec: 错误码字典
             slave_addr: Modbus从机地址（十六进制），默认0x27（右臂），左臂使用0x28
+            open_angles: 张开状态的10个关节角度（每个值0-255），为None时使用默认值
+            close_angles: 闭合状态的10个关节角度（每个值0-255），为None时使用默认值
         """
         super().__init__()
         self.ec = ec
@@ -25,8 +34,8 @@ class LinkerhandV10Server(GripperServer):
 
         # 灵巧手配置：张开和闭合状态的关节角度（10个关节，每个值0-255）
         # 参考 cr_record_linkerhand_teleprocess.py 中的配置
-        self.open_angles = [170, 120, 230, 230, 230, 230, 128, 128, 128, 60]  # 张开状态
-        self.close_angles = [120, 120, 90, 90, 90, 230, 128, 128, 128, 60]  # 闭合状态
+        self.open_angles = list(open_angles) if open_angles is not None else [170, 120, 230, 230, 230, 230, 128, 128, 128, 60]  # 张开状态
+        self.close_angles = list(close_angles) if close_angles is not None else [120, 120, 90, 90, 90, 230, 128, 128, 128, 60]  # 闭合状态
 
         # 灵巧手Modbus配置
         self.slave_addr = slave_addr

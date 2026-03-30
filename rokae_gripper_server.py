@@ -57,6 +57,18 @@ def main() -> None:
         default="0x27",
         help="Modbus slave address for linkerhand_v10 (e.g. 0x27, 0x28)",
     )
+    parser.add_argument(
+        "--open_angles",
+        type=str,
+        default=None,
+        help="逗号分隔的10个整数，表示灵巧手张开状态的关节角度（0-255），例如 '170,120,230,230,230,230,128,128,128,60'",
+    )
+    parser.add_argument(
+        "--close_angles",
+        type=str,
+        default=None,
+        help="逗号分隔的10个整数，表示灵巧手闭合状态的关节角度（0-255），例如 '120,120,90,90,90,230,128,128,128,60'",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -72,7 +84,15 @@ def main() -> None:
         gripper = DahuanGripperServer(robot, ec)
     else:
         slave_addr = int(args.gripper_slave_addr, 16)
-        gripper = LinkerhandV10Server(robot, ec, slave_addr=slave_addr)
+        open_angles = [int(x) for x in args.open_angles.split(",")] if args.open_angles else None
+        close_angles = [int(x) for x in args.close_angles.split(",")] if args.close_angles else None
+        gripper = LinkerhandV10Server(
+            robot,
+            ec,
+            slave_addr=slave_addr,
+            open_angles=open_angles,
+            close_angles=close_angles,
+        )
 
     # ZMQ PULL：接收主进程发来的命令，不回复
     ctx = zmq.Context()

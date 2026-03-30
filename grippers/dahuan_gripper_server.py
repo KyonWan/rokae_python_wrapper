@@ -71,7 +71,8 @@ class DahuanGripperServer(GripperServer):
 
     def _update_gripper(self):
         """internal callback to get the latest gripper position."""
-        while True:
-            self.robot.XPRWModbusRTUReg(0x01, 0x03, 0x0202, "int16", 1, self.gripper_pos, False, self.ec)
-            time.sleep(0.1)
+        return
+        # while True:
+        #     self.robot.XPRWModbusRTUReg(0x01, 0x03, 0x0202, "int16", 1, self.gripper_pos, False, self.ec)
+        #     time.sleep(0.1)
               

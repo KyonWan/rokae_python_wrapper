@@ -94,12 +94,12 @@ class RokaeServer:
     MAX_LINEAR_ACC: float = 2.0      # 最大线加速度（米/秒^2）
     MAX_ANGULAR_ACC: float = 2.0     # 最大角加速度（弧度/秒^2）
     MAX_JOINT_VEL: float = M_PI / 2  # 最大关节速度（弧度/秒）
-    MAX_JOINT_ACC: float = M_PI      # 最大关节加速度（弧度/秒^2）
+    MAX_JOINT_ACC: float = M_PI * 2     # 最大关节加速度（弧度/秒^2）
 
     # 阻抗参数
-    JOINT_IMPEDANCE_6DOF: List[float] = [3000, 3000, 3000, 500, 500, 500]
-    JOINT_IMPEDANCE_7DOF: List[float] = [1000, 1000, 700, 700, 300, 300, 300]
-    CART_IMPEDANCE: List[float] = [2000, 2000, 2000, 300, 300, 300]
+    JOINT_IMPEDANCE_6DOF: List[float] = [1500, 1500, 1500, 300, 300, 300]
+    JOINT_IMPEDANCE_7DOF: List[float] = [2000, 3000, 3000, 500, 500, 500, 500]
+    CART_IMPEDANCE: List[float] = [1500, 1500, 1500, 300, 300, 300]
 
     # 默认工具参数（可被实例级参数覆盖）
     TOOL_MASS: float = 0.0

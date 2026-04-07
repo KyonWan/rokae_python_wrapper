@@ -29,6 +29,8 @@ cd rokae_python_wrapper
 pip install -e .
 ```
 
+`pip install -e .` 会安装 `pyproject.toml` 中的依赖。若使用 **7 轴 Pink 逆解**（`rokae_kinematics/rokae_ik_interface.py`），需 **PyPI 包 `pin-pink`**（提供 `import pink`；勿与同名 `pink` 包混淆）以及 **`qpsolvers[open_source_solvers]`**。
+
 ## 快速开始
 
 ### 1. 启动服务器

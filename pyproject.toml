@@ -23,6 +23,9 @@ dependencies = [
     "pyzmq",
     "msgpack",
     "scipy",
+    # rokae_ik_interface.py：Pink + Pinocchio 7 轴 IK（PyPI 上包名为 pin-pink，勿用同名 pink 包）
+    "pin-pink",
+    "qpsolvers[open_source_solvers]",
 ]
 
 [tool.setuptools.packages.find]

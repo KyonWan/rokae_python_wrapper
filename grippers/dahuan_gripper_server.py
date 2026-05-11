@@ -8,12 +8,12 @@ from ..rokae_sdk.xCoreSDK_python import PyTypeVectorInt
 logger = logging.getLogger(__name__)
 
 class DahuanGripperServer(GripperServer):
-    def __init__(self,rokae_robot,ec):
+    def __init__(self,rokae_robot,ec,open_angles):
         super().__init__()
         self.ec=ec
         self.robot=rokae_robot
         self.activate = PyTypeVectorInt([0xA5])
-        self.open_cmd  = PyTypeVectorInt([1000])   # fully open
+        self.open_cmd  = PyTypeVectorInt(open_angles)   # fully open
         self.close_cmd = PyTypeVectorInt([0])   # fully close
         # self.activate_gripper()
         self.gripper_pos = PyTypeVectorInt([1])
@@ -21,9 +21,11 @@ class DahuanGripperServer(GripperServer):
         self._gripper_thread = threading.Thread(target=self._update_gripper, daemon=True)
         self._gripper_thread.start()
         self.binary_gripper_pose = int(self.gripper_pos.content()[0])
+        self.robot.XPRWModbusRTUReg(0x01, 0x06, 0x0101, "int16", 1, PyTypeVectorInt([0x64]), False, self.ec)
     
     def activate_gripper(self):
         # 向机器人发送激活夹爪的指令
+        
         self.robot.XPRWModbusRTUReg(0x01, 0x06, 0x0100, "int16", 1, self.activate, False, self.ec)
         time.sleep(1)
         self.binary_gripper_pose = 1

@@ -98,7 +98,7 @@ class RokaeServer:
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [1500, 1500, 1500, 300, 300, 300]
-    JOINT_IMPEDANCE_7DOF: List[float] = [2000, 3000, 3000, 500, 500, 500, 500]
+    JOINT_IMPEDANCE_7DOF: List[float] = [1500, 1500, 1500, 1500, 300, 300, 300]
     CART_IMPEDANCE: List[float] = [1500, 1500, 1500, 300, 300, 300]
 
     # 默认工具参数（可被实例级参数覆盖）

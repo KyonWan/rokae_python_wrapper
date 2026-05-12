@@ -81,7 +81,9 @@ def main() -> None:
         robot = rokae_sdk_api.xMateErProRobot(args.robot_ip)
 
     if args.end_effector == "dahuan_gripper":
-        gripper = DahuanGripperServer(robot, ec)
+        open_angles = [int(x) for x in args.open_angles.split(",")] if args.open_angles else None
+
+        gripper = DahuanGripperServer(robot, ec,open_angles)
     else:
         slave_addr = int(args.gripper_slave_addr, 16)
         open_angles = [int(x) for x in args.open_angles.split(",")] if args.open_angles else None

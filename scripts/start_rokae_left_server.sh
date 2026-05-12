@@ -33,7 +33,6 @@ if [ "$END_EFFECTOR" != "none" ]; then
 else
     GRIPPER_ARG=""
 fi
-
 taskset -c 3 python -m rokae_python_wrapper.rokae_zmq_server \
     --robot_ip=$ROBOT_IP \
     --host_ip=$HOST_IP \

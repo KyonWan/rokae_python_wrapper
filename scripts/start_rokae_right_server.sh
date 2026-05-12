@@ -33,14 +33,14 @@ if [ "$END_EFFECTOR" != "none" ]; then
 else
     GRIPPER_ARG=""
 fi
-
+ # --q_drag="40.603,51.568,-93.977,97.988,52.904,3.541,7.319" \
 taskset -c 7 python -m rokae_python_wrapper.rokae_zmq_server \
     --robot_ip=$ROBOT_IP \
     --host_ip=$HOST_IP \
     --zmq_port=$ZMQ_PORT \
     --zmq_transport=ipc \
     --joint_num=7 \
-    --q_drag="40.603,51.568,-93.977,97.988,52.904,3.541,7.319" \
+    --q_drag="26.278,73.553,-72.769,96.190,104.614,-2.697,-1.824" \
     --tool_mass=1 \
     --tool_cog="0,0,100" \
     --tool_ref_pos="0,0,0,0,0,0" \

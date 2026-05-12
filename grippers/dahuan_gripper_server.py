@@ -15,7 +15,7 @@ class DahuanGripperServer(GripperServer):
         self.activate = PyTypeVectorInt([0xA5])
         self.open_cmd  = PyTypeVectorInt(open_angles)   # fully open
         self.close_cmd = PyTypeVectorInt([0])   # fully close
-        # self.activate_gripper()
+        self.activate_gripper()
         self.gripper_pos = PyTypeVectorInt([1])
         # 启动更新夹爪位置的线程
         self._gripper_thread = threading.Thread(target=self._update_gripper, daemon=True)

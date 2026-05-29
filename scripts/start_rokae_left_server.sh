@@ -2,11 +2,11 @@
 # 启动左臂Rokae服务器
 # 当 end_effector 为 dahuan_gripper 或 linkerhand_v10 时，会先启动夹爪独立进程
 
-ROBOT_IP=192.168.2.180
-HOST_IP=192.168.2.100
+ROBOT_IP=192.168.71.161
+HOST_IP=192.168.71.2
 ZMQ_PORT=5555
 GRIPPER_PORT=5557
-JOINT_NUM=6
+JOINT_NUM=7
 # END_EFFECTOR=linkerhand_v10  # 使用灵巧手时取消注释，并设置 gripper_slave_addr
 END_EFFECTOR=dahuan_gripper  # 使用大寰夹爪时取消注释
 OPEN_ANGLES="1000"
@@ -39,8 +39,8 @@ taskset -c 3 python -m rokae_python_wrapper.rokae_zmq_server \
     --zmq_port=$ZMQ_PORT \
     --zmq_transport=ipc \
     --joint_num=$JOINT_NUM \
-    --q_drag="-60.13,31.19,-92.39,179.99,56.37,289.86" \
-    --tool_mass="1.85" \
+    --q_drag="-25.974,75.898,68.026,98.595,16.209,-12.360,-1.624" \
+    --tool_mass="1" \
     --tool_cog="-22.90,-16.34,5.75" \
     --tool_ref_pos="0,0,0,0,0,0" \
     --tool_end_pos="0,0,200,0,0,0" \

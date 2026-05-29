@@ -225,6 +225,10 @@ class RokaeZmqServer:
                 
                 return {"success": True, "result": result}
             
+            elif method == "get_robot_info":
+                info = self.rokae_server.get_robot_info()
+                return {"success": True, "result": info}
+
             elif method == "get_tool_info":
                 """
                 返回当前 RokaeServer 使用的工具参数，供上层（例如 IK）通过 ZMQ 读取。

@@ -29,7 +29,46 @@ cd rokae_python_wrapper
 pip install -e .
 ```
 
-`pip install -e .` 会安装 `pyproject.toml` 中的依赖。若使用 **7 轴 Pink 逆解**（`rokae_kinematics/rokae_ik_interface.py`），需 **PyPI 包 `pin-pink`**（提供 `import pink`；勿与同名 `pink` 包混淆）以及 **`qpsolvers[open_source_solvers]`**。
+`pip install -e .` 会安装 `pyproject.toml` 中的依赖。若使用 **7 轴 Pink 逆解**（`rokae_kinematics/pink_ik_solver.py`），需 **PyPI 包 `pin-pink`**（提供 `import pink`；勿与同名 `pink` 包混淆）以及 **`qpsolvers[open_source_solvers]`**。
+
+### `rokae_kinematics` 模块（独立可用，不依赖 LeRobot）
+
+| 模块 | 职责 |
+|------|------|
+| `transform_utils` | 齐次变换、pose ↔ 4×4 矩阵 |
+| `cartesian_frames` | 工具链、end@ref twist → flange@base、法兰积分 |
+| `urdf_presets` | 按 `robotInfo.type` 在 `rokae_urdf/` 自动匹配 URDF 与末端 link |
+| `pink_ik_solver` | Pink 7 轴 IK（含低层 `IKState`/`step_and_get` 与 `Pink7AxisIkSolver`） |
+| `cartesian_ik_solver` | `XCoreModel6IkSolver`、`Pink7AxisIkSolver`、`create_cartesian_ik_solver`（推荐） |
+| `rokae_ik_solver` | xCoreSDK `model.getJointPos` 6 轴逆解封装（flange@base，不设置 TCP） |
+| `action_fields` | Rokae 观测/动作 dict 键读写（`joint_pos*`、`cart_pos*` 等） |
+| `rokae_urdf/` | 内置 AR5-5 机型 URDF |
+
+7 轴 Pink 逆解的 URDF 不再由上层配置路径；连接机器人后通过 `get_robot_info()["type"]` 解析：
+
+```python
+from rokae_python_wrapper.rokae_kinematics import resolve_arm_kinematics, list_available_urdf_models
+
+print(list_available_urdf_models())
+urdf_path, ee_frame = resolve_arm_kinematics("AR5-5_07L-W4C4A2")
+
+from rokae_python_wrapper.rokae_kinematics import create_cartesian_ik_solver
+
+solver = create_cartesian_ik_solver(
+    7,
+    robot_type="AR5-5_07L-W4C4A2",
+)
+# q, ok = solver.solve(T_flan_in_base, q_current, dt)
+```
+
+6 轴 SpaceMouse / 录制链路使用 xCoreSDK model 逆解，需要传入机器人 IP 初始化 model：
+
+```python
+solver = create_cartesian_ik_solver(
+    6,
+    robot_ip="192.168.2.180",
+)
+```
 
 ## 快速开始
 

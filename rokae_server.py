@@ -285,7 +285,7 @@ class RokaeServer:
     def _move_to_drag_pose(self) -> None:
         """移动到拖拽位姿"""
         logger.info("移动到拖拽位姿...")
-        self.rtCon.MoveJ(0.1, self.robot.jointPos(self.ec), self.q_drag.tolist())
+        self.rtCon.MoveJ(0.1, self._read_joint_pos_from_robot().tolist(), self.q_drag.tolist())
         logger.info("拖拽位姿设置完成")
 
     def _apply_toolset(self) -> None:
@@ -306,6 +306,15 @@ class RokaeServer:
 
         self.cart_impedance_factor: List[float] = self.CART_IMPEDANCE.copy()
 
+    def _read_joint_pos_from_robot(self) -> np.ndarray:
+        """读取当前关节角（弧度）。SDK ``jointPos`` 可能长于 ``joint_num``，仅取前 N 轴。"""
+        q = np.array(self.robot.jointPos(self.ec), dtype=np.float64)
+        if q.size < self.joint_num:
+            raise RuntimeError(
+                f"jointPos 长度 {q.size} 小于配置的 joint_num={self.joint_num}"
+            )
+        return q[: self.joint_num].copy()
+
     @property
     def is_in_realtime_loop(self) -> bool:
         """检查是否在实时控制循环中
@@ -314,6 +323,22 @@ class RokaeServer:
             如果在实时控制循环中返回 True，否则返回 False
         """
         return self.__in_realtime_loop
+
+    def get_robot_info(self) -> Dict[str, Any]:
+        """读取控制器机型信息（对应 SDK ``robot.robotInfo``）。"""
+        if not hasattr(self, "robot") or self.robot is None:
+            raise RuntimeError("Robot not connected; initialize server first")
+        self.ec.clear()
+        info = self.robot.robotInfo(self.ec)
+        if self.ec.get("ec", 0) != 0:
+            raise RuntimeError(f"robotInfo failed, ec={self.ec}")
+        return {
+            "id": info.id,
+            "version": info.version,
+            "type": str(info.type),
+            "joint_num": int(info.joint_num),
+            "mac": info.mac,
+        }
 
     def start_realtime_loop(
         self,
@@ -403,7 +428,7 @@ class RokaeServer:
         self.target_cart_pos = self.cart_pos_feedback.copy()
         logger.debug(f"初始笛卡尔位置: {self.cart_pos_cmd}")
 
-        self.joint_pos_feedback = np.array(self.robot.jointPos(self.ec), dtype=np.float64)
+        self.joint_pos_feedback = self._read_joint_pos_from_robot()
         self.joint_pos_cmd = self.joint_pos_feedback.copy()
         self.target_joint_pos = self.joint_pos_feedback.copy()
 
@@ -436,7 +461,7 @@ class RokaeServer:
         logger.info("重置机器人位置...")
         self.stop_realtime_loop()
 
-        self.rtCon.MoveJ(0.5, self.robot.jointPos(self.ec), self.q_drag.tolist())
+        self.rtCon.MoveJ(0.5, self._read_joint_pos_from_robot().tolist(), self.q_drag.tolist())
         logger.info(f"MoveJ 完成，错误码: {self.ec}")
 
         if self.rt_control_mode is not None and self.callback_mode is not None:

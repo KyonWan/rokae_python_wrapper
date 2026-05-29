@@ -238,6 +238,13 @@ class RokaeZmqClient:
         
         return result
     
+    def get_robot_info(self) -> Dict[str, Any]:
+        """获取机器人机型信息（id / version / type / joint_num / mac）。"""
+        result = self._request("get_robot_info")
+        if result is None:
+            raise RokaeZmqClientError("get_robot_info returned None")
+        return result
+
     def get_tool_info(self) -> Dict[str, Any]:
         """获取当前服务器侧配置的工具参数。
         

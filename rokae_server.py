@@ -225,6 +225,8 @@ class RokaeServer:
 
         # 线程锁
         self.lock: Lock = Lock()
+        self._shutdown_lock: Lock = Lock()
+        self._shutdown_done: bool = False
 
         # 错误码字典
         self.ec: Dict[str, int] = {}
@@ -248,6 +250,9 @@ class RokaeServer:
                 self.robot = rokae_sdk_api.xMateErProRobot(self.robot_ip, self.host_ip)
 
             logger.info("连接机械臂成功")
+
+            # 标定力传感器
+            self._calibrate_force_sensor()
 
             # 切换到自动模式并上电
             logger.info("切换到自动模式...")
@@ -281,6 +286,13 @@ class RokaeServer:
         except Exception as e:
             logger.error(f"RokaeServer 初始化失败: {e}")
             raise RuntimeError(f"机器人初始化失败: {e}") from e
+
+    def _calibrate_force_sensor(self) -> None:
+        """标定力传感器"""
+        self.robot.setToolset(self.toolset, self.ec)
+        self.robot.calibrateForceSensor(all_axes=True, axis_index=0, ec=self.ec)
+        time.sleep(0.2)
+        logger.info("force sensor calibrate error code: %s", self.ec)
 
     def _move_to_drag_pose(self) -> None:
         """移动到拖拽位姿"""
@@ -456,6 +468,44 @@ class RokaeServer:
         self.rtCon.stopLoop()
         self.robot.stopReceiveRobotState()
         logger.info("实时控制循环已停止")
+
+    def _stop_realtime_if_needed(self) -> None:
+        if not self.is_in_realtime_loop:
+            return
+
+        self.stop_realtime_loop()
+
+    def _switch_motion_mode_to_idle(self) -> None:
+        self.robot.setMotionControlMode(rokae_sdk_api.MotionControlMode.Idle, self.ec)
+        logger.info("[shutdown] 已切换到 Idle 模式")
+
+    def _switch_operate_mode_to_manual(self) -> None:
+        self.robot.setOperateMode(rokae_sdk_api.OperateMode.manual, self.ec)
+        logger.info("[shutdown] 已切换到手动模式")
+
+    def _disable_tool_power(self) -> None:
+        self.robot.setxPanelRS485(opt=3, if_rs485=False, ec=self.ec)
+        logger.info("[shutdown] 末端24V已关闭")
+
+    def _power_off_robot(self) -> None:
+        self.robot.setPowerState(False, self.ec)
+        logger.info("[shutdown] 机器人已下电")
+
+    def shutdown_robot(self) -> None:
+        """安全关闭机器人：停实时、退模式、切手动、关24V并下电（幂等）。"""
+        with self._shutdown_lock:
+            if self._shutdown_done:
+                logger.info("[shutdown] 已执行过，跳过重复关闭")
+                return
+            self._shutdown_done = True
+
+        logger.info("[shutdown] 开始执行安全关机流程")
+        self._stop_realtime_if_needed()
+        self._switch_motion_mode_to_idle()
+        self._switch_operate_mode_to_manual()
+        self._disable_tool_power()
+        self._power_off_robot()
+        logger.info("[shutdown] 安全关机流程结束")
 
     def reset_position(self) -> None:
         """重置机器人到拖拽位姿"""

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import platform
+import signal
 import threading
 import time
 from typing import Dict, List, Optional, Union
@@ -537,55 +538,73 @@ if __name__ == "__main__":
         tool_ref_pos[:3] = tool_ref_pos[:3] / 1000.0  # mm -> m
         tool_ref_pos[3:] = tool_ref_pos[3:] * M_PI / 180.0  # deg -> rad
 
-    rokae_server = RokaeServer(
-        args.robot_ip,
-        args.host_ip,
-        args.joint_num,
-        q_drag=q_drag,
-        tool_mass=args.tool_mass,
-        tool_center_of_mass=tool_cog,
-        tool_inertia_tensor=tool_inertia,
-        tool_end_pos=tool_end_pos,
-        tool_ref_pos=tool_ref_pos,
-    )
+    shutdown_event = threading.Event()
 
-    # 创建夹爪服务器：有 gripper_address 则用 GripperProxy，否则用 GripperServer stub（无夹爪）
-    if args.gripper_address:
-        gripper_server = GripperProxy(args.gripper_address)
-    else:
-        gripper_server = GripperServer()
+    def _request_shutdown(signum, _frame):
+        signal_name = signal.Signals(signum).name
+        logger.info(f"收到信号 {signal_name}，准备退出主循环")
+        shutdown_event.set()
 
-    # 启动 ZMQ 服务器
-    zmq_port = args.zmq_port
-    # Windows 上 IPC 不支持，自动回退到 TCP
-    zmq_transport = args.zmq_transport
-    if zmq_transport == "ipc" and platform.system() == "Windows":
-        logger.warning(f"IPC transport is not supported on Windows. Using TCP on 127.0.0.1:{zmq_port} instead.")
-        zmq_transport = "tcp"
+    signal.signal(signal.SIGTERM, _request_shutdown)
+    signal.signal(signal.SIGINT, _request_shutdown)
 
-    zmq_server = RokaeZmqServer(
-        rokae_server=rokae_server,
-        gripper_server=gripper_server,
-        port=zmq_port,
-        transport=zmq_transport,
-    )
-    zmq_server.start()
-    
-    # 明确打印一条“服务器已启动”的提示，便于从 shell 直接判断
-    if zmq_transport == "tcp":
-        msg = f"RokaeZmqServer is up and running on tcp://127.0.0.1:{zmq_port}"
-        logger.info(msg)
-        print(msg, flush=True)
-    else:  # ipc (Unix/Linux only)
-        msg = f"RokaeZmqServer is up and running on ipc:///tmp/rokae_server_{zmq_port}"
-        logger.info(msg)
-        print(msg, flush=True)
+    rokae_server = None
+    gripper_server = None
+    zmq_server = None
 
-    # 保持主线程运行
     try:
-        while True:
-            time.sleep(1)
-    except KeyboardInterrupt:
+        rokae_server = RokaeServer(
+            args.robot_ip,
+            args.host_ip,
+            args.joint_num,
+            q_drag=q_drag,
+            tool_mass=args.tool_mass,
+            tool_center_of_mass=tool_cog,
+            tool_inertia_tensor=tool_inertia,
+            tool_end_pos=tool_end_pos,
+            tool_ref_pos=tool_ref_pos,
+        )
+
+        # 创建夹爪服务器：有 gripper_address 则用 GripperProxy，否则用 GripperServer stub（无夹爪）
+        if args.gripper_address:
+            gripper_server = GripperProxy(args.gripper_address)
+        else:
+            gripper_server = GripperServer()
+
+        # 启动 ZMQ 服务器
+        zmq_port = args.zmq_port
+        # Windows 上 IPC 不支持，自动回退到 TCP
+        zmq_transport = args.zmq_transport
+        if zmq_transport == "ipc" and platform.system() == "Windows":
+            logger.warning(f"IPC transport is not supported on Windows. Using TCP on 127.0.0.1:{zmq_port} instead.")
+            zmq_transport = "tcp"
+
+        zmq_server = RokaeZmqServer(
+            rokae_server=rokae_server,
+            gripper_server=gripper_server,
+            port=zmq_port,
+            transport=zmq_transport,
+        )
+        zmq_server.start()
+
+        # 明确打印一条“服务器已启动”的提示，便于从 shell 直接判断
+        if zmq_transport == "tcp":
+            msg = f"RokaeZmqServer is up and running on tcp://127.0.0.1:{zmq_port}"
+            logger.info(msg)
+            print(msg, flush=True)
+        else:  # ipc (Unix/Linux only)
+            msg = f"RokaeZmqServer is up and running on ipc:///tmp/rokae_server_{zmq_port}"
+            logger.info(msg)
+            print(msg, flush=True)
+
+        # 保持主线程运行，直到收到退出信号
+        while not shutdown_event.is_set():
+            time.sleep(0.2)
+    finally:
         logger.info("Shutting down...")
-        zmq_server.stop()
-        gripper_server.close_socket()
+        if zmq_server is not None:
+            zmq_server.stop()
+        if gripper_server is not None:
+            gripper_server.close_socket()
+        if rokae_server is not None:
+            rokae_server.shutdown_robot()

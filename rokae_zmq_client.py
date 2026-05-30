@@ -239,7 +239,7 @@ class RokaeZmqClient:
         return result
     
     def get_robot_info(self) -> Dict[str, Any]:
-        """获取机器人机型信息（id / version / type / joint_num / mac）。"""
+        """获取机器人机型信息（id / version / type / joint_num / mac / robot_ip）。"""
         result = self._request("get_robot_info")
         if result is None:
             raise RokaeZmqClientError("get_robot_info returned None")

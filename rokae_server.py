@@ -338,6 +338,7 @@ class RokaeServer:
             "type": str(info.type),
             "joint_num": int(info.joint_num),
             "mac": info.mac,
+            "robot_ip": self.robot_ip,
         }
 
     def start_realtime_loop(

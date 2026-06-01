@@ -1,0 +1,38 @@
+# 双臂：每侧与单臂相同 — end_effector: none 则该侧不起夹爪
+# ./scripts/rokae_run.sh --config config/server/dual.example.yaml
+# 左右 joint_num 可不同（须与各自 q_drag 长度、机型一致）
+
+schema_version: 1
+kind: dual
+
+left:
+  robot_ip: 192.168.71.161
+  host_ip: 192.168.71.230
+  joint_num: 7
+  end_effector: linkerhand_v10
+  gripper_port: 5557
+  gripper_slave_addr: "0x28"
+  q_drag: "-70,34,-64,105,50,0,-10"
+  server:
+    port: 5555
+    transport: ipc
+  tool_mass: 0.66
+  tool_cog: "0,0,100"
+  tool_ref_pos: "0,0,0,0,0,0"
+  tool_end_pos: "0,0,0,0,0,0"
+
+right:
+  robot_ip: 192.168.71.160
+  host_ip: 192.168.71.230
+  joint_num: 7
+  end_effector: linkerhand_v10
+  gripper_port: 5558
+  gripper_slave_addr: "0x27"
+  q_drag: "30,75,-74,90,12,8,-6"
+  server:
+    port: 5556
+    transport: ipc
+  tool_mass: 0.66
+  tool_cog: "0,0,100"
+  tool_ref_pos: "0,0,0,0,0,0"
+  tool_end_pos: "0,0,0,0,0,0"

@@ -177,3 +177,6 @@ outputs/
 # *.urdf
 *.xml
 *.part
+
+# 本机专用服务端 YAML（示例见 config/server/*.example.yaml）
+config/server/*.local.yaml

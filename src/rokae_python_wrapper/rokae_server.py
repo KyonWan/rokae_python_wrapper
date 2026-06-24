@@ -7,17 +7,20 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import deque
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import Enum
 from math import pi as M_PI
-from threading import Lock
-from typing import Callable, Dict, List, Literal, Optional, Tuple, Union
+from threading import Event, Lock, Thread
+from typing import Callable, Deque, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
 from .grippers.gripper_server import GripperServer
+from .cart_fir_filter import CartPosFirFilter
+from .joint_fir_filter import JointPosFirFilter
 from .rokae_sdk import xCoreSDK_python as rokae_sdk_api
 from .rokae_sdk.xCoreSDK_python import (
     CartesianPosition,
@@ -68,6 +71,24 @@ class RobotState:
     cart_pos_cmd: List[float]
 
 
+@dataclass
+class JointTargetPoint:
+    """带时间信息的关节目标点，用于延后一周期播放。"""
+
+    pos: np.ndarray
+    steps: int
+    recv_time: float
+
+
+@dataclass
+class CartTargetPoint:
+    """带时间信息的笛卡尔目标点，用于延后一周期播放。"""
+
+    pos: np.ndarray
+    steps: int
+    recv_time: float
+
+
 class RokaeServer:
     """Rokae 机器人服务器类
     
@@ -88,17 +109,21 @@ class RokaeServer:
 
     # 常量定义
     CONTROL_PERIOD: float = 0.001  # 控制周期（秒）
+    STATE_UPDATE_PERIOD: float = 0.001  # 状态读取周期（秒）
+    ROBOT_STATE_RECEIVE_TIME_DELTA: int = 8
     CART_VEL_TIMEOUT: float = 0.2  # 笛卡尔速度命令超时（秒）
     MAX_LINEAR_VEL: float = 0.2      # 最大线速度（米/秒）
     MAX_ANGULAR_VEL: float = 0.5     # 最大角速度（弧度/秒）
     MAX_LINEAR_ACC: float = 2.0      # 最大线加速度（米/秒^2）
     MAX_ANGULAR_ACC: float = 2.0     # 最大角加速度（弧度/秒^2）
-    MAX_JOINT_VEL: float = M_PI / 2  # 最大关节速度（弧度/秒）
-    MAX_JOINT_ACC: float = M_PI * 2     # 最大关节加速度（弧度/秒^2）
+    MAX_JOINT_VEL: float = M_PI / 4  # 最大关节速度（弧度/秒）
+    MAX_JOINT_ACC: float = M_PI     # 最大关节加速度（弧度/秒^2）
+    JOINT_FIR_WINDOW_SIZES: List[int] = [50,50]
+    CART_FIR_WINDOW_SIZES: List[int] = [50, 50]
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [1500, 1500, 1500, 300, 300, 300]
-    JOINT_IMPEDANCE_7DOF: List[float] = [1500, 1500, 1500, 1500, 300, 300, 300]
+    JOINT_IMPEDANCE_7DOF: List[float] = [1500, 1500, 1500, 1000, 300, 300, 300]
     CART_IMPEDANCE: List[float] = [1500, 1500, 1500, 300, 300, 300]
 
     # 默认工具参数（可被实例级参数覆盖）
@@ -109,7 +134,10 @@ class RokaeServer:
     TOOL_REF_POS: np.ndarray = np.zeros(6, dtype=np.float64)
 
     # [debug] 一阶低通滤波相关参数
-    LOOKAHEAD_TIME: float = 0.05  # 50ms 前瞻平滑时间，值越大越平滑但延迟越高
+    LOOKAHEAD_TIME: float = 0.005 
+    # FILTER_JOI_FREQ: float = 10.0 # 5.0
+    # FILTER_CART_FREQ: float = 10.0
+    # FILTER_TORQUE_FREQ: float = 10.0
     # [debug end]
 
     def __init__(
@@ -218,10 +246,30 @@ class RokaeServer:
         # 控制状态
         self.__terminate_realtime_loop: bool = False
         self.__in_realtime_loop: bool = False
+        self.__state_update_stop_event: Event = Event()
+        self.__state_update_thread: Optional[Thread] = None
         self.__last_vel_cmd_time: float = 0.0
         self.rt_control_mode: Optional[RtControllerMode] = None
         self.callback_mode: Optional[str] = None
         self.interpolate_num = 0
+
+        # 插值相关参数
+        self.joint_interp_start_pos: np.ndarray = np.zeros(self.joint_num, dtype=np.float64)
+        self.joint_interp_remain_step: int = 0
+        self._joint_ref: np.ndarray = self.q_drag.copy()
+        self.joint_target_buffer: Deque[JointTargetPoint] = deque()
+        self.cart_interp_start_pos: np.ndarray = np.zeros(6, dtype=np.float64)
+        self.cart_interp_remain_step: int = 0
+        self._cart_ref: np.ndarray = np.zeros(6, dtype=np.float64)
+        self.cart_target_buffer: Deque[CartTargetPoint] = deque()
+        self.joint_pos_fir_filter: JointPosFirFilter = JointPosFirFilter(
+            init_pos=self.joint_pos_cmd.copy(),
+            window_sizes=self.JOINT_FIR_WINDOW_SIZES,
+        )
+        self.cart_pos_fir_filter: CartPosFirFilter = CartPosFirFilter(
+            init_pos=self.cart_pos_cmd.copy(),
+            window_sizes=self.CART_FIR_WINDOW_SIZES,
+        )
 
         # 线程锁
         self.lock: Lock = Lock()
@@ -247,7 +295,7 @@ class RokaeServer:
             if self.joint_num == 6:
                 self.robot = rokae_sdk_api.xMateRobot(self.robot_ip, self.host_ip)
             elif self.joint_num == 7:
-                self.robot = rokae_sdk_api.xMateErProRobot(self.robot_ip, self.host_ip)
+                self.robot = rokae_sdk_api.ArRobot(self.robot_ip, self.host_ip)
 
             logger.info("连接机械臂成功")
 
@@ -269,6 +317,12 @@ class RokaeServer:
             self.robot.setPowerState(True, self.ec)
             self.rtCon = self.robot.getRtMotionController()
             logger.info("实时控制器获取成功")
+
+            # self.rtCon.setFilterFrequency(self.FILTER_JOI_FREQ, 
+            #                               self.FILTER_CART_FREQ, 
+            #                               self.FILTER_TORQUE_FREQ, 
+            #                               self.ec)
+            # logger.info("机器人控制器滤波截止频率摄制完成")
 
             self._apply_toolset()
 
@@ -394,6 +448,22 @@ class RokaeServer:
 
         # 初始化位置
         self.update_cart_and_joint_pos()
+        if callback_mode == CallbackMode.JOINT_POS.value:
+            self._joint_ref = self.joint_pos_feedback.copy()
+            self.joint_target_buffer.clear()
+            self.joint_interp_remain_step = 0
+            self.interpolate_num = 0
+            self.target_joint_pos = self._joint_ref.copy()
+            self.joint_interp_start_pos = self._joint_ref.copy()
+            self.joint_pos_fir_filter.reset(self._joint_ref.copy())
+        elif callback_mode == CallbackMode.CART_POS.value:
+            self._cart_ref = self.cart_pos_feedback.copy()
+            self.cart_target_buffer.clear()
+            self.cart_interp_remain_step = 0
+            self.interpolate_num = 0
+            self.target_cart_pos = self._cart_ref.copy()
+            self.cart_interp_start_pos = self._cart_ref.copy()
+            self.cart_pos_fir_filter.reset(self._cart_ref.copy())
 
         # 启动接收机器人状态
         read_data_names: List[str] = [
@@ -410,21 +480,64 @@ class RokaeServer:
 
         # 启动运动控制
         self.robot.startReceiveRobotState(
-            timedelta(milliseconds=1), read_data_names
+            timedelta(milliseconds=self.ROBOT_STATE_RECEIVE_TIME_DELTA), read_data_names
         )
-        self.rtCon.startMove(rt_control_mode)
-        if self.rt_control_mode == RtControllerMode.cartesianPosition or self.rt_control_mode == RtControllerMode.cartesianImpedance:
-            self.rtCon.setControlLoopCar(self._create_callback(callback_mode))
-        elif self.rt_control_mode == RtControllerMode.jointPosition or self.rt_control_mode == RtControllerMode.jointImpedance:
-            self.rtCon.setControlLoopJoi(self._create_callback(callback_mode))
+        self._start_state_update_loop()
+        try:
+            self.rtCon.startMove(rt_control_mode)
+            if self.rt_control_mode == RtControllerMode.cartesianPosition or self.rt_control_mode == RtControllerMode.cartesianImpedance:
+                self.rtCon.setControlLoopCar(self._create_callback(callback_mode))
+            elif self.rt_control_mode == RtControllerMode.jointPosition or self.rt_control_mode == RtControllerMode.jointImpedance:
+                self.rtCon.setControlLoopJoi(self._create_callback(callback_mode))
 
-        self.rtCon.startLoop(False)
+            self.rtCon.startLoop(False)
+        except Exception:
+            self._stop_state_update_loop()
+            self.robot.stopReceiveRobotState()
+            raise
         self.__in_realtime_loop = True
 
         logger.info(
             f"实时控制循环已启动: 控制模式={rt_control_mode}, "
             f"回调模式={callback_mode}"
         )
+
+    def _start_state_update_loop(self) -> None:
+        """启动独立状态读取线程，避免在实时 callback 内阻塞读状态。"""
+        if self.__state_update_thread is not None and self.__state_update_thread.is_alive():
+            return
+        self.__state_update_stop_event.clear()
+        self.__state_update_thread = Thread(
+            target=self._state_update_worker,
+            daemon=True,
+            name="rokae-state-update",
+        )
+        self.__state_update_thread.start()
+
+    def _stop_state_update_loop(self) -> None:
+        """停止独立状态读取线程。"""
+        self.__state_update_stop_event.set()
+        if self.__state_update_thread is not None:
+            self.__state_update_thread.join(timeout=max(1.0, self.STATE_UPDATE_PERIOD * 5))
+            if self.__state_update_thread.is_alive():
+                raise RuntimeError("状态读取线程未能在超时内退出")
+            self.__state_update_thread = None
+
+    def _state_update_worker(self) -> None:
+        """按 STATE_UPDATE_PERIOD 周期更新反馈状态，更新耗时计入周期内。"""
+        next_update_time = time.perf_counter()
+        while not self.__state_update_stop_event.is_set():
+            try:
+                self._update_proprioceptive_data()
+            except Exception:
+                logger.exception("状态读取线程异常")
+
+            next_update_time += self.STATE_UPDATE_PERIOD
+            sleep_time = next_update_time - time.perf_counter()
+            if sleep_time > 0:
+                self.__state_update_stop_event.wait(sleep_time)
+            else:
+                next_update_time = time.perf_counter()
 
     def update_cart_and_joint_pos(self) -> None:
         """初始化笛卡尔和关节位置, 不要在回调函数中调用"""
@@ -444,6 +557,12 @@ class RokaeServer:
         self.joint_pos_feedback = self._read_joint_pos_from_robot()
         self.joint_pos_cmd = self.joint_pos_feedback.copy()
         self.target_joint_pos = self.joint_pos_feedback.copy()
+        self.joint_interp_remain_step = 0
+        self.interpolate_num = 0
+        self.joint_target_buffer.clear()
+        self.cart_interp_remain_step = 0
+        self.cart_target_buffer.clear()
+        self._cart_ref = self.cart_pos_feedback.copy()
 
         self.target_cart_vel = np.zeros(6, dtype=np.float64)
 
@@ -464,9 +583,14 @@ class RokaeServer:
 
         self.__terminate_realtime_loop = True
         self.__in_realtime_loop = False
-        time.sleep(0.1)
-        self.rtCon.stopLoop()
-        self.robot.stopReceiveRobotState()
+        try:
+            time.sleep(0.1)
+            self.rtCon.stopLoop()
+        finally:
+            try:
+                self._stop_state_update_loop()
+            finally:
+                self.robot.stopReceiveRobotState()
         logger.info("实时控制循环已停止")
 
     def _stop_realtime_if_needed(self) -> None:
@@ -521,7 +645,7 @@ class RokaeServer:
 
     def _update_proprioceptive_data(self) -> None:
         """更新本体感知数据（关节角度、位置、速度等）"""
-        self.robot.updateRobotState(timedelta(milliseconds=1)) # todo: 确定是否需要删除
+        self.robot.updateRobotState(timedelta(milliseconds=int(self.STATE_UPDATE_PERIOD * 1000))) # todo: 确定是否需要删除
 
         # 获取状态数据
         self.robot.getStateData("q_m", self.__joint_pos_feedback, self.joint_num)  # rad
@@ -542,13 +666,27 @@ class RokaeServer:
         self.ext_wrench = np.array(self.__ext_wrench.content(), dtype=np.float64)
 
         # 当回调不是关节位置回调时，更新关节位置命令
-        if self.callback_mode != CallbackMode.JOINT_POS.value:
-            self.joint_pos_cmd = np.array(self.__joint_pos_cmd.content(), dtype=np.float64)  # todo:测试实机上的值是否正确
+        # if self.callback_mode != CallbackMode.JOINT_POS.value:
+        #     self.joint_pos_cmd = np.array(self.__joint_pos_cmd.content(), dtype=np.float64)  # todo:测试实机上的值是否正确
 
         if self.joint_num == 7:
             self.psi = float(self.__psi.content())
         else:
             self.psi = 0.0  # 非7轴机器人时，psi 固定为 0.0
+
+    @staticmethod
+    def _interp_cart_pose(
+        start: np.ndarray, target: np.ndarray, ratio: float
+    ) -> np.ndarray:
+        """笛卡尔位姿分段插值：平移线性，旋转沿 SO(3) 测地线。"""
+        ratio = min(max(float(ratio), 0.0), 1.0)
+        pose = np.zeros(6, dtype=np.float64)
+        pose[:3] = start[:3] + ratio * (target[:3] - start[:3])
+        R_start = R.from_euler("xyz", start[3:], degrees=False)
+        R_target = R.from_euler("xyz", target[3:], degrees=False)
+        R_ref = R_start * R.from_rotvec((R_start.inv() * R_target).as_rotvec() * ratio)
+        pose[3:] = R_ref.as_euler("xyz", degrees=False)
+        return pose
 
     def _create_callback(
         self, callback_mode: str
@@ -571,29 +709,38 @@ class RokaeServer:
             )
 
         def cart_pos_callback() -> CartesianPosition:
-            """笛卡尔位置回调函数：使用一阶低通滤波（EMA）平滑轨迹"""
-            self._update_proprioceptive_data()
+            """笛卡尔位置回调：buffer 延后一周期 + 分段插值 + 两级 FIR 平滑。"""
             last_cart_pos = self.cart_pos_cmd.copy()
             last_cart_vel = self.cart_vel_cmd.copy()
 
-            # 计算滤波系数 alpha (当 LOOKAHEAD_TIME 为 0 时，alpha=1，即无滤波直接跳转)
-            alpha = self.CONTROL_PERIOD / (self.CONTROL_PERIOD + self.LOOKAHEAD_TIME)
+            with self.lock:
+                if self.cart_interp_remain_step <= 0 and len(self.cart_target_buffer) >= 2:
+                    delayed_target = self.cart_target_buffer.popleft()
+                    self.target_cart_pos = delayed_target.pos.copy()
+                    self.interpolate_num = delayed_target.steps
+                    self.cart_interp_remain_step = self.interpolate_num
+                    self.cart_interp_start_pos = self._cart_ref.copy()
 
-            # 1. 笛卡尔平移平滑 (x, y, z)
-            self.cart_pos_cmd[:3] = self.cart_pos_cmd[:3] + (self.target_cart_pos[:3] - self.cart_pos_cmd[:3]) * alpha
+                remain_step = self.cart_interp_remain_step
+                interp_num = self.interpolate_num
+                cart_interp_start_pos = self.cart_interp_start_pos.copy()
+                target_cart_pos = self.target_cart_pos.copy()
+                if remain_step > 0:
+                    self.cart_interp_remain_step = remain_step - 1
 
-            # 2. 笛卡尔旋转平滑 (rx, ry, rz)，使用基于四元数/旋转向量的测地线插值，防止万向锁或欧拉角突变
-            R_cur = R.from_euler("xyz", self.cart_pos_cmd[3:], degrees=False)
-            R_tgt = R.from_euler("xyz", self.target_cart_pos[3:], degrees=False)
-            
-            # 计算当前姿态到目标姿态的相对旋转
-            R_rel = R_cur.inv() * R_tgt
-            
-            # 将相对旋转向量缩放 alpha 倍，并叠加回当前姿态
-            R_cmd = R_cur * R.from_rotvec(R_rel.as_rotvec() * alpha)
-            self.cart_pos_cmd[3:] = R_cmd.as_euler("xyz", degrees=False)
+            if remain_step > 0:
+                current_step = interp_num - remain_step + 1
+                ratio = min(float(current_step) / interp_num, 1.0)
+                cart_ref = self._interp_cart_pose(
+                    cart_interp_start_pos, target_cart_pos, ratio
+                )
+                with self.lock:
+                    self._cart_ref = cart_ref.copy()
+            else:
+                cart_ref = self._cart_ref.copy()
 
-            # 3. 速度和加速度极限饱和截断 (双重保险，防止剧烈突变扯坏机械臂)
+            self.cart_pos_cmd = self.cart_pos_fir_filter.update(cart_ref)
+
             self.cart_pos_cmd, self.cart_vel_cmd = self._cart_vel_saturate(
                 current_cart_pos=last_cart_pos,
                 last_cart_vel=last_cart_vel,
@@ -604,6 +751,7 @@ class RokaeServer:
                 a_lin_max=self.MAX_LINEAR_ACC,
                 a_ang_max=self.MAX_ANGULAR_ACC,
             )
+            self.cart_pos_fir_filter.sync_output(self.cart_pos_cmd)
 
             # 更新笛卡尔位置命令的SDK类型
             cart_pos_cmd_rokae = CartesianPosition(pose_to_T(self.cart_pos_cmd).flatten().tolist())
@@ -622,8 +770,6 @@ class RokaeServer:
 
         def cart_vel_callback() -> CartesianPosition:
             """笛卡尔速度回调函数, 返回值为末端相对于基座标系的位姿"""
-            self._update_proprioceptive_data()
-
             # 速度命令超时处理
             self.__last_vel_cmd_time += self.CONTROL_PERIOD
             if self.__last_vel_cmd_time > self.CART_VEL_TIMEOUT:
@@ -653,26 +799,51 @@ class RokaeServer:
             return cart_pos_cmd_rokae
 
         def joint_pos_callback() -> JointPosition:
-            """关节位置回调函数：使用一阶低通滤波（EMA）平滑轨迹"""
-            self._update_proprioceptive_data()
+            """关节位置回调函数：使用两级 FIR 平滑轨迹"""
             last_joint_pos = self.joint_pos_cmd.copy()
             last_joint_vel = self.joint_vel_cmd.copy()
 
-            # 计算滤波系数 alpha
-            alpha = self.CONTROL_PERIOD / (self.CONTROL_PERIOD + self.LOOKAHEAD_TIME)
+            with self.lock:
+                if self.joint_interp_remain_step <= 0 and len(self.joint_target_buffer) >= 2:
+                    delayed_target = self.joint_target_buffer.popleft()
+                    self.target_joint_pos = delayed_target.pos.copy()
+                    self.interpolate_num = delayed_target.steps
+                    self.joint_interp_remain_step = self.interpolate_num
+                    self.joint_interp_start_pos = self._joint_ref.copy()
 
-            # 1. 关节角度平滑
-            self.joint_pos_cmd = self.joint_pos_cmd + (self.target_joint_pos - self.joint_pos_cmd) * alpha
+                remain_step = self.joint_interp_remain_step
+                interp_num = self.interpolate_num
+                joint_interp_start_pos = self.joint_interp_start_pos.copy()
+                target_joint_pos = self.target_joint_pos.copy()
+                if remain_step > 0:
+                    self.joint_interp_remain_step = remain_step - 1
 
-            # 2. 速度和加速度极限饱和截断
-            self.joint_pos_cmd = self._joint_vel_saturate(
-                last_joint_pos=last_joint_pos,
-                last_joint_vel=last_joint_vel,
-                target_joint_pos=self.joint_pos_cmd,
-                period=self.CONTROL_PERIOD,
-                max_joint_vel=np.full(self.joint_num, self.MAX_JOINT_VEL, dtype=np.float64),
-                max_joint_acc=np.full(self.joint_num, self.MAX_JOINT_ACC, dtype=np.float64),
-            )
+            if remain_step > 0:
+                current_step = interp_num - remain_step + 1
+                ratio = min(float(current_step) / interp_num, 1.0)
+                joint_ref = (
+                    joint_interp_start_pos
+                    + ratio * (target_joint_pos - joint_interp_start_pos)
+                )
+                with self.lock:
+                    self._joint_ref = joint_ref.copy()
+            else:
+                joint_ref = self._joint_ref.copy()
+
+            # 1. 关节角度增量 FIR 平滑
+            self.joint_pos_cmd = self.joint_pos_fir_filter.update(joint_ref)
+            # self.joint_pos_cmd = joint_ref
+
+            # # 2. 速度和加速度极限饱和截断
+            # self.joint_pos_cmd = self._joint_vel_saturate(
+            #     last_joint_pos=last_joint_pos,
+            #     last_joint_vel=last_joint_vel,
+            #     target_joint_pos=self.joint_pos_cmd,
+            #     period=self.CONTROL_PERIOD,
+            #     max_joint_vel=np.full(self.joint_num, self.MAX_JOINT_VEL, dtype=np.float64),
+            #     max_joint_acc=np.full(self.joint_num, self.MAX_JOINT_ACC, dtype=np.float64),
+            # )
+            # self.joint_pos_fir_filter.sync_output(self.joint_pos_cmd)
 
             # 更新内部命令速度估计，供下一次加速度约束使用
             self.joint_vel_cmd = (self.joint_pos_cmd - last_joint_pos) / self.CONTROL_PERIOD
@@ -709,11 +880,17 @@ class RokaeServer:
                 f"当前长度: {target_joint_pos.shape[0]}"
             )
 
-        interpolate_num = int(interpolate_time / self.CONTROL_PERIOD)
+        interpolate_num = max(1, int(round(interpolate_time / self.CONTROL_PERIOD)))
 
         with self.lock:
-            self.target_joint_pos = np.array(target_joint_pos, dtype=np.float64)
-            self.interpolate_num = interpolate_num
+            target_joint_pos = np.array(target_joint_pos, dtype=np.float64)
+            self.joint_target_buffer.append(
+                JointTargetPoint(
+                    pos=target_joint_pos,
+                    steps=interpolate_num,
+                    recv_time=time.perf_counter(),
+                )
+            )
 
     def set_target_cart_pos(self, target_cart_pos: np.ndarray, interpolate_time: float) -> None:
         """设置目标笛卡尔位置
@@ -727,11 +904,17 @@ class RokaeServer:
                 f"笛卡尔位置数组长度应为 6，当前长度: {target_cart_pos.shape[0]}"
             )
 
-        interpolate_num = int(interpolate_time / self.CONTROL_PERIOD)
+        interpolate_num = max(1, int(round(interpolate_time / self.CONTROL_PERIOD)))
 
         with self.lock:
-            self.target_cart_pos = np.array(target_cart_pos, dtype=np.float64)
-            self.interpolate_num = interpolate_num
+            target_cart_pos = np.array(target_cart_pos, dtype=np.float64)
+            self.cart_target_buffer.append(
+                CartTargetPoint(
+                    pos=target_cart_pos,
+                    steps=interpolate_num,
+                    recv_time=time.perf_counter(),
+                )
+            )
 
     def set_target_cart_vel(self, target_cart_vel: np.ndarray) -> None:
         """设置目标笛卡尔速度
@@ -773,15 +956,18 @@ class RokaeServer:
         """
         # 基于位置误差得到期望速度（无加速度约束）
         desired_vel = (target_joint_pos - last_joint_pos) / period
-        desired_vel = np.clip(desired_vel, -max_joint_vel, max_joint_vel)
+        vel_discount_factor = max(np.max(np.abs(desired_vel / max_joint_vel)), 1.0)
+        desired_vel = desired_vel / vel_discount_factor
 
         # 先根据加速度限制对速度进行二次约束：v_new = v_last + a * dt，且 |a| <= max_acc
-        raw_acc = (desired_vel - last_joint_vel) / period
-        acc = np.clip(raw_acc, -max_joint_acc, max_joint_acc)
-        joint_vel = last_joint_vel + acc * period
-        joint_vel = np.clip(joint_vel, -max_joint_vel, max_joint_vel)
+        desired_acc = (desired_vel - last_joint_vel) / period
+        acc_discount_factor = max(np.max(np.abs(desired_acc / max_joint_acc)), 1.0)
+        desired_acc = desired_acc / acc_discount_factor
+        joint_vel = last_joint_vel + desired_acc * period
 
+        # joint_pos = last_joint_pos + last_joint_vel * period + 0.5 * desired_acc * (period ** 2)
         joint_pos = last_joint_pos + joint_vel * period
+
         return joint_pos
 
     def _cart_vel_saturate(
@@ -876,4 +1062,3 @@ class RokaeServer:
         cart_vel_sat[3:] = v_ang
         
         return cart_pose_sat, cart_vel_sat
-

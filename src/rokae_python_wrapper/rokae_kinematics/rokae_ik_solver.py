@@ -78,8 +78,10 @@ class XCoreModel6IkSolver:
         T_flan_in_base: np.ndarray,
         q_current: np.ndarray,
         dt: float,
+        *,
+        cart_vel: np.ndarray | None = None,
     ) -> tuple[list[float], bool]:
-        del dt
+        del dt, cart_vel
         q_init = [float(x) for x in q_current.tolist()]
         try:
             q_solution, ok = self._session.solve_flan_in_base(

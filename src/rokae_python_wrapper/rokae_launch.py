@@ -45,8 +45,21 @@ def _grip_argv(ip: str, jn: int, ee: str, port: int, slave: str, arm: dict[str, 
     return a
 
 
-def _popen(mod: str, args: list[str], log: str | None) -> subprocess.Popen:
-    cmd = [sys.executable, "-m", f"rokae_python_wrapper.{mod}", *args]
+def _taskset_prefix(cpus: Any) -> list[str]:
+    """将配置里的 cpu 值转成 `taskset -c <cpus>` 前缀；为空则不绑核。
+
+    cpus 可为单核 "0"、列表 "0,1" 或区间 "0-3"（与 taskset -c 语法一致）。
+    """
+    if cpus is None:
+        return []
+    spec = str(cpus).strip()
+    if not spec:
+        return []
+    return ["taskset", "-c", spec]
+
+
+def _popen(mod: str, args: list[str], log: str | None, cpus: Any = None) -> subprocess.Popen:
+    cmd = [*_taskset_prefix(cpus), sys.executable, "-m", f"rokae_python_wrapper.{mod}", *args]
     out: Any = subprocess.DEVNULL
     if log:
         out = open(log, "ab", buffering=0)
@@ -77,11 +90,17 @@ def run_single(cfg: dict[str, Any]) -> None:
             "rokae_gripper_server",
             _grip_argv(d["robot_ip"], d["joint_num"], ee, d["gripper_port"], d["gripper_slave_addr"], d),
             f"rokae_gripper_{d['gripper_port']}.log",
+            cpus=d.get("gripper_cpu"),
         )
         time.sleep(1)
         d["gripper_address"] = f"ipc:///tmp/rokae_gripper_{d['gripper_port']}"
     flat = {k: d[k] for k in _ARM_SERVER_CLI_KEYS if k in d and d[k] is not None}
-    os.execv(sys.executable, [sys.executable, "-m", "rokae_python_wrapper.rokae_zmq_server", *_arm_server_argv(flat)])
+    arm_cmd = [sys.executable, "-m", "rokae_python_wrapper.rokae_zmq_server", *_arm_server_argv(flat)]
+    cpu_prefix = _taskset_prefix(d.get("cpu"))
+    if cpu_prefix:
+        # 用 taskset 接管本进程，绑定臂侧主服务到指定核
+        os.execvp(cpu_prefix[0], [*cpu_prefix, *arm_cmd])
+    os.execv(sys.executable, arm_cmd)
 
 
 def _dual_side_flat(arm: dict[str, Any]) -> dict[str, Any]:
@@ -134,15 +153,16 @@ def run_dual(cfg: dict[str, Any]) -> None:
                     "rokae_gripper_server",
                     _grip_argv(arm["robot_ip"], jn, arm["end_effector"], arm["gripper_port"], arm["gripper_slave_addr"], arm),
                     glog,
+                    cpus=arm.get("gripper_cpu"),
                 )
             )
     time.sleep(1)
     left, right = _dual_side_flat(cfg["left"]), _dual_side_flat(cfg["right"])
     print("启动左臂主服务...", flush=True)
-    ps.append(_popen("rokae_zmq_server", _arm_server_argv(left), "rokae_left_server.log"))
+    ps.append(_popen("rokae_zmq_server", _arm_server_argv(left), "rokae_left_server.log", cpus=cfg["left"].get("cpu")))
     time.sleep(2)
     print("启动右臂主服务...", flush=True)
-    ps.append(_popen("rokae_zmq_server", _arm_server_argv(right), "rokae_right_server.log"))
+    ps.append(_popen("rokae_zmq_server", _arm_server_argv(right), "rokae_right_server.log", cpus=cfg["right"].get("cpu")))
     print("已启动。Ctrl+C 退出。", flush=True)
     while True:
         time.sleep(1)

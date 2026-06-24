@@ -1,6 +1,6 @@
 #!/bin/bash
 # rokae_python_wrapper 唯一 Shell 入口（与 lerobot_rokae/scripts/record/rokae_record.sh 同思路）：
-#   cd 本包根目录 → 可选 RECORD_TASKSET_CPUS → 透传。
+#   cd 本包根目录 → 可选 ARM_CONTROL_CPUS → 透传。
 #
 # --- 推荐：YAML 配置（见 config/server/*.example.yaml；kind: single / dual）---
 #   ./scripts/rokae_run.sh --config config/server/single.example.yaml
@@ -11,8 +11,7 @@
 #   ./scripts/rokae_run.sh rokae_zmq_server --robot_ip=... ...
 #   ./scripts/rokae_run.sh rokae_gripper_server ...   # 仅高级/脚本编排场景
 #
-# 绑核: export RECORD_TASKSET_CPUS=0
-
+# 绑核: 默认使用已隔离的 CPU 6；临时调整可在命令前覆盖 ARM_CONTROL_CPUS。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,8 +19,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 _exec_python() {
-    if [[ -n "${RECORD_TASKSET_CPUS:-}" ]]; then
-        exec taskset -c "$RECORD_TASKSET_CPUS" python "$@"
+    if [[ -n "${ARM_CONTROL_CPUS:-}" ]]; then
+        exec taskset -c "$ARM_CONTROL_CPUS" python "$@"
     else
         exec python "$@"
     fi

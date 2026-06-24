@@ -1,38 +1,51 @@
 # 双臂：每侧与单臂相同 — end_effector: none 则该侧不起夹爪
 # ./scripts/rokae_run.sh --config config/server/dual.example.yaml
 # 左右 joint_num 可不同（须与各自 q_drag 长度、机型一致）
+#
+# CPU 绑核（可选）：每侧可单独指定
+#   cpu          臂侧实时控制服务 (rokae_zmq_server) 绑定的核
+#   gripper_cpu  该侧夹爪服务 (rokae_gripper_server) 绑定的核
+# 取值与 `taskset -c` 一致：单核 "2"、多核 "2,3"、区间 "2-3"。留空/不写则不绑核。
+# 建议：左右臂各占一个隔离核、夹爪各占一个核，彼此错开，避免抢占实时控制循环。
+# 注意：rokae_run.sh 里的 ARM_CONTROL_CPUS 只绑 launcher 进程；各子进程以这里的 cpu 为准。
 
 schema_version: 1
 kind: dual
 
 left:
   robot_ip: 192.168.71.161
-  host_ip: 192.168.71.230
+  host_ip: 192.168.71.100
   joint_num: 7
-  end_effector: linkerhand_v10
+  end_effector: dahuan_gripper
+  open_angles: "500"
   gripper_port: 5557
   gripper_slave_addr: "0x28"
-  q_drag: "-70,34,-64,105,50,0,-10"
+  q_drag: "4.96167755127,57.01346969604,40.17483215332,81.93338470459,-12.69244995117,18.55983581543,-11.71462554932"
+  cpu: "2"          # 左臂实时控制服务绑核
+  gripper_cpu: "4"  # 左夹爪服务绑核
   server:
     port: 5555
     transport: ipc
-  tool_mass: 0.66
+  tool_mass: 1
   tool_cog: "0,0,100"
   tool_ref_pos: "0,0,0,0,0,0"
-  tool_end_pos: "0,0,0,0,0,0"
+  tool_end_pos: "0,0,200,0,0,0"
 
 right:
   robot_ip: 192.168.71.160
-  host_ip: 192.168.71.230
+  host_ip: 192.168.71.100
   joint_num: 7
-  end_effector: linkerhand_v10
+  end_effector: dahuan_gripper
+  open_angles: "500"
   gripper_port: 5558
   gripper_slave_addr: "0x27"
-  q_drag: "30,75,-74,90,12,8,-6"
+  q_drag: "-7.63348388672,56.92761611938,-41.86301879883,93.04343261719,27.25048828125,-14.29877471924,3.25648498535"
+  cpu: "6"          # 右臂实时控制服务绑核
+  gripper_cpu: "8"  # 右夹爪服务绑核
   server:
     port: 5556
     transport: ipc
-  tool_mass: 0.66
+  tool_mass: 1
   tool_cog: "0,0,100"
   tool_ref_pos: "0,0,0,0,0,0"
-  tool_end_pos: "0,0,0,0,0,0"
+  tool_end_pos: "0,0,200,0,0,0"

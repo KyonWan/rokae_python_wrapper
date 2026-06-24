@@ -20,11 +20,13 @@ def create_cartesian_ik_solver(
     *,
     robot_type: str = "",
     robot_ip: str = "",
+    trans_max_vel: float = 0.1,
 ) -> CartesianIkSolver:
     if joint_num == 7:
         return Pink7AxisIkSolver(
             robot_type,
             joint_num=joint_num,
+            trans_max_vel=trans_max_vel,
         )
     if joint_num == 6:
         if not str(robot_ip).strip():

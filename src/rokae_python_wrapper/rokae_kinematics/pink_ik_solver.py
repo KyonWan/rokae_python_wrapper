@@ -20,7 +20,7 @@ from .urdf_presets import resolve_arm_kinematics
 
 SNS_JOINT_VEL_MAX = 1.0
 SNS_JOINT_ACC_MAX = 10.0
-POSTURE_COSTS_7 = np.array([1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 10e-3, 10e-3])
+POSTURE_COSTS_7 = np.array([1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-3, 1e-3])
 
 
 class SafeAccelerationLimit(AccelerationLimit):
@@ -337,15 +337,21 @@ class Pink7AxisIkSolver:
         robot_type: str,
         *,
         joint_num: int = 7,
+        trans_max_vel: float = 0.1,
         log_prefix: str = "[Pink7AxisIkSolver]",
     ) -> None:
         if not str(robot_type).strip():
             raise ValueError("7-axis IK requires non-empty robot_type")
         self.joint_num = int(joint_num)
+        self._trans_max_vel = float(trans_max_vel) if trans_max_vel > 0.0 else 1e-3
         self._log_prefix = log_prefix
         self._pending_reset = True
         self._state = create_solver_state(robot_type)
         _configure_pink_state(self._state, self.joint_num)
+
+    def _posture_costs_for(self, cart_vel: np.ndarray) -> np.ndarray:
+        scale = float(np.linalg.norm(cart_vel)) / self._trans_max_vel
+        return max(scale, 0.01) * POSTURE_COSTS_7
 
     def request_reset(self) -> None:
         self._pending_reset = True
@@ -359,6 +365,8 @@ class Pink7AxisIkSolver:
         T_flan_in_base: np.ndarray,
         q_current: np.ndarray,
         dt: float,
+        *,
+        cart_vel: np.ndarray | None = None,
     ) -> tuple[list[float], bool]:
         if self._pending_reset:
             self.reset(q_current)
@@ -370,6 +378,8 @@ class Pink7AxisIkSolver:
                 np.asarray(target_xyz, dtype=np.float64),
                 quat_wxyz,
             )
+            if cart_vel is not None:
+                set_posture_costs(self._state, self._posture_costs_for(cart_vel))
             ik_out = step_and_get(self._state, float(dt))
             q_solution = ik_out["q"].tolist()[: self.joint_num]
             ok = bool(np.all(np.isfinite(q_solution)))

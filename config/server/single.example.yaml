@@ -6,20 +6,24 @@
 schema_version: 1
 kind: single
 
-robot_ip: 192.168.2.180
-host_ip: 192.168.2.2
-joint_num: 6
+robot_ip: 192.168.71.160
+host_ip: 192.168.71.100
+joint_num: 7
 
-end_effector: none
+# end_effector: none
+end_effector: dahuan_gripper
+open_angles: "500"
 gripper_port: 5557
 gripper_slave_addr: "0x28"
+cpu: "10"          # 左臂实时控制服务绑核
+gripper_cpu: "12"  # 左夹爪服务绑核
+q_drag: "-9.47,54.77,-33.25,80.18,-65.51,7.479,-9.249"
 
-q_drag: "-60.13,31.19,-92.39,179.99,56.37,289.86"
 server:
   port: 5555
   transport: ipc
 
-tool_mass: 1
-tool_cog: "-22.90,-16.34,5.75"
+tool_mass: 0.66
+tool_cog: "0,0,100"
 tool_ref_pos: "0,0,0,0,0,0"
 tool_end_pos: "0,0,200,0,0,0"

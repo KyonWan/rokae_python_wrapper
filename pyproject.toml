@@ -23,11 +23,16 @@ dependencies = [
     "pyzmq",
     "msgpack",
     "scipy",
-    # rokae_ik_interface.py：Pink + Pinocchio 7 轴 IK（PyPI 上包名为 pin-pink，勿用同名 pink 包）
+    # pink_ik_solver.py：Pink + Pinocchio 7 轴 IK（PyPI 上包名为 pin-pink，勿用同名 pink 包）
     "pin-pink",
     "qpsolvers[open_source_solvers]",
+    # YAML 启动入口 rokae_launch
+    "pyyaml>=6.0.1",
 ]
 
 [tool.setuptools.packages.find]
-where = ["."]
-# 自动查找所有包和子包
+where = ["src"]
+
+[tool.setuptools.package-data]
+"rokae_python_wrapper.rokae_kinematics" = ["rokae_urdf/**/*.urdf"]
+"rokae_python_wrapper.rokae_sdk" = ["*.so", "Release/**/*.so", "Release/**/*.pyi"]

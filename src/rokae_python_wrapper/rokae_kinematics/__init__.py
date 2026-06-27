@@ -12,7 +12,6 @@ from .cartesian_ik_solver import (
     XCoreModel6IkSolver,
     create_cartesian_ik_solver,
 )
-from .pink_ik_solver import SNS_JOINT_ACC_MAX, SNS_JOINT_VEL_MAX
 from .rokae_ik_solver import XCoreModelSession, T_flan_to_pos16, solve_joint_pos
 from .urdf_presets import (
     find_end_effector_frame,
@@ -29,8 +28,6 @@ __all__ = [
     "delta_pos_end_in_ref_to_flan_in_base",
     "apply_delta_pos_flan_in_base",
     "pos_flan_in_base_to_end_in_ref",
-    "SNS_JOINT_VEL_MAX",
-    "SNS_JOINT_ACC_MAX",
     "CartesianIkSolver",
     "Pink7AxisIkSolver",
     "XCoreModel6IkSolver",

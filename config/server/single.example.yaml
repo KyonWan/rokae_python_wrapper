@@ -9,21 +9,17 @@ kind: single
 robot_ip: 192.168.71.160
 host_ip: 192.168.71.100
 joint_num: 7
-
-# end_effector: none
-end_effector: dahuan_gripper
+end_effector: none
 open_angles: "500"
-gripper_port: 5557
-gripper_slave_addr: "0x28"
-cpu: "10"          # 左臂实时控制服务绑核
-gripper_cpu: "12"  # 左夹爪服务绑核
-q_drag: "-9.47,54.77,-33.25,80.18,-65.51,7.479,-9.249"
-
+gripper_port: 5558
+gripper_slave_addr: "0x27"
+q_drag: "-10.0,55.5,-40.0,90.0,30.0,0.0,0.0"
+cpu: "6"          # 右臂实时控制服务绑核
+gripper_cpu: "8"  # 右夹爪服务绑核
 server:
-  port: 5555
+  port: 5556
   transport: ipc
-
-tool_mass: 0.66
-tool_cog: "0,0,100"
+tool_mass: 1
+tool_cog: "0,0,0"
 tool_ref_pos: "0,0,0,0,0,0"
-tool_end_pos: "0,0,200,0,0,0"
+tool_end_pos: "0,0,0,0,0,0"

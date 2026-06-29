@@ -18,9 +18,13 @@ from pink.tasks import FrameTask, PostureTask
 from .transform_utils import transform_to_pose
 from .urdf_presets import resolve_arm_kinematics
 
-SNS_JOINT_VEL_MAX = 1.0
-SNS_JOINT_ACC_MAX = 10.0
-POSTURE_COSTS_7 = np.array([1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-3, 1e-3])
+PINK_FRAME_TASK_GAIN = 0.9
+PINK_ACCELERATION_FROM_URDF_VELOCITY_SCALE = 50.0
+PINK_POSTURE_ACTIVE_JOINTS = (5, 6)
+PINK_POSTURE_CART_SPEED_OFF = 0.001
+PINK_POSTURE_CART_SPEED_ON = 0.003
+PINK_POSTURE_ROT_SPEED_WEIGHT = 0.05
+PINK_POSTURE_COST = 1e-2
 
 
 class SafeAccelerationLimit(AccelerationLimit):
@@ -100,6 +104,9 @@ class IKState:
     posture_costs: np.ndarray
     limit_gains: np.ndarray
     solver: str
+    posture_motion_gate: float
+    last_cart_motion_active: bool
+    posture_ref_q: np.ndarray
 
 
 def _qp_solver_name() -> str:
@@ -140,7 +147,11 @@ def _replace_acceleration_limit(state: IKState, acceleration_limits: np.ndarray)
     state.acceleration_limit = SafeAccelerationLimit(
         state.robot.model, acceleration_limits
     )
-    state.limits[2] = state.acceleration_limit
+    for i, limit in enumerate(state.limits):
+        if isinstance(limit, SafeAccelerationLimit):
+            state.limits[i] = state.acceleration_limit
+            return
+    state.limits.append(state.acceleration_limit)
 
 
 def _integrate_after_ik_step(state: IKState, velocity: np.ndarray, dt: float) -> None:
@@ -160,8 +171,9 @@ def create_solver_state(robot_type: str) -> IKState:
     end_effector_task = FrameTask(
         end_effector_frame,
         position_cost=1.0,
-        orientation_cost=1.0,
+        orientation_cost=0.2,
         lm_damping=0.1,
+        gain=PINK_FRAME_TASK_GAIN,
     )
     posture_costs = np.full(robot.model.nv, 1e-3)
     posture_task = PostureTask(cost=posture_costs)
@@ -194,6 +206,9 @@ def create_solver_state(robot_type: str) -> IKState:
         posture_costs=posture_costs.copy(),
         limit_gains=limit_gains.copy(),
         solver=solver,
+        posture_motion_gate=0.0,
+        last_cart_motion_active=False,
+        posture_ref_q=q_ref.copy(),
     )
 
 
@@ -240,9 +255,14 @@ def set_posture_costs(state: IKState, costs: np.ndarray):
         raise ValueError("Posture costs must have shape (nv,).")
     if np.any(costs < 0.0):
         raise ValueError("Posture costs must be non-negative.")
+    target_q = (
+        state.posture_task.target_q.copy()
+        if state.posture_task.target_q is not None
+        else state.q_ref.copy()
+    )
     state.posture_costs = costs.copy()
     state.posture_task = PostureTask(cost=state.posture_costs)
-    state.posture_task.set_target(state.q_ref)
+    state.posture_task.set_target(target_q)
     state.tasks[1] = state.posture_task
 
 
@@ -257,6 +277,62 @@ def set_posture_target(state: IKState, q_target: np.ndarray):
     if q_target.shape != state.configuration.q.shape:
         raise ValueError("q_target shape mismatch with configuration.q.")
     state.posture_task.set_target(q_target)
+
+
+def _cart_motion_score(cart_vel: np.ndarray | None) -> float:
+    if cart_vel is None:
+        return 0.0
+    cart_vel = np.asarray(cart_vel, dtype=np.float64)
+    if cart_vel.shape != (6,):
+        raise ValueError(f"cart_vel must have shape (6,), got {cart_vel.shape}")
+    return float(
+        np.linalg.norm(cart_vel[:3])
+        + PINK_POSTURE_ROT_SPEED_WEIGHT * np.linalg.norm(cart_vel[3:])
+    )
+
+
+def _cart_motion_active(state: IKState, cart_vel: np.ndarray | None) -> bool:
+    speed = _cart_motion_score(cart_vel)
+    if state.last_cart_motion_active:
+        return speed > PINK_POSTURE_CART_SPEED_OFF
+    return speed > PINK_POSTURE_CART_SPEED_ON
+
+
+def update_dynamic_posture(
+    state: IKState,
+    cart_vel: np.ndarray | None,
+    dt: float,
+    posture_active: bool | None = None,
+    posture_cost_scale: float = 1.0,
+) -> None:
+    q_now = state.configuration.q.copy()
+
+    if posture_active is False:
+        state.posture_motion_gate = 0.0
+        state.last_cart_motion_active = False
+        set_posture_costs(state, np.zeros(state.robot.model.nv, dtype=np.float64))
+        set_posture_target(state, q_now)
+        return
+
+    cart_motion_active = _cart_motion_active(state, cart_vel)
+    if not cart_motion_active:
+        state.posture_motion_gate = 0.0
+        state.last_cart_motion_active = False
+    else:
+        state.posture_motion_gate = 1.0
+        state.last_cart_motion_active = True
+
+    costs = np.zeros(state.robot.model.nv, dtype=np.float64)
+    cost = PINK_POSTURE_COST * max(float(posture_cost_scale), 0.0)
+    for joint_index in PINK_POSTURE_ACTIVE_JOINTS:
+        if joint_index >= state.robot.model.nv:
+            continue
+        costs[joint_index] = state.posture_motion_gate * cost
+    set_posture_costs(state, costs)
+    set_posture_target(
+        state,
+        state.posture_ref_q if state.posture_motion_gate > 0.0 else q_now,
+    )
 
 
 def set_target_pose_wxyz(state: IKState, xyz: np.ndarray, quat_wxyz: np.ndarray):
@@ -295,6 +371,10 @@ def reset_configuration(state: IKState, q_now: np.ndarray):
     state.configuration = pink.Configuration(
         state.robot.model, state.robot.data, q_now
     )
+    state.posture_motion_gate = 0.0
+    state.last_cart_motion_active = False
+    set_posture_costs(state, np.zeros(state.robot.model.nv, dtype=np.float64))
+    set_posture_target(state, q_now)
     _clear_acceleration_prev(state)
 
 
@@ -314,15 +394,18 @@ def _pose_to_rpy_xyz(pose_flan: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def _configure_pink_state(state: IKState, joint_num: int) -> None:
     # 关节上下限与速度上限来自 URDF；进一步按需求缩放：
     #   effective_vel_limit = urdf_vel_limit * 0.5
-    #   effective_acc_limit = effective_vel_limit * 2.0
+    #   effective_acc_limit = urdf_vel_limit * PINK_ACCELERATION_FROM_URDF_VELOCITY_SCALE
     urdf_velocity_limits = np.asarray(
         state.robot.model.velocityLimit[:joint_num], dtype=np.float64
     )
     effective_velocity_limits = urdf_velocity_limits * 0.5
-    effective_acc_limits = effective_velocity_limits * 2.0
     set_joint_velocity_limits(state, effective_velocity_limits)
+    effective_acc_limits = (
+        urdf_velocity_limits * PINK_ACCELERATION_FROM_URDF_VELOCITY_SCALE
+    )
     set_joint_acceleration_limits(state, effective_acc_limits)
-    set_posture_costs(state, POSTURE_COSTS_7.copy())
+    set_posture_costs(state, np.zeros(state.robot.model.nv, dtype=np.float64))
+    set_posture_target(state, state.configuration.q)
     set_configuration_limit_gains(
         state,
         np.array([1.0] * joint_num, dtype=np.float64),
@@ -340,18 +423,14 @@ class Pink7AxisIkSolver:
         trans_max_vel: float = 0.1,
         log_prefix: str = "[Pink7AxisIkSolver]",
     ) -> None:
+        del trans_max_vel
         if not str(robot_type).strip():
             raise ValueError("7-axis IK requires non-empty robot_type")
         self.joint_num = int(joint_num)
-        self._trans_max_vel = float(trans_max_vel) if trans_max_vel > 0.0 else 1e-3
         self._log_prefix = log_prefix
         self._pending_reset = True
         self._state = create_solver_state(robot_type)
         _configure_pink_state(self._state, self.joint_num)
-
-    def _posture_costs_for(self, cart_vel: np.ndarray) -> np.ndarray:
-        scale = float(np.linalg.norm(cart_vel)) / self._trans_max_vel
-        return max(scale, 0.01) * POSTURE_COSTS_7
 
     def request_reset(self) -> None:
         self._pending_reset = True
@@ -367,6 +446,8 @@ class Pink7AxisIkSolver:
         dt: float,
         *,
         cart_vel: np.ndarray | None = None,
+        posture_active: bool | None = None,
+        posture_cost_scale: float = 1.0,
     ) -> tuple[list[float], bool]:
         if self._pending_reset:
             self.reset(q_current)
@@ -378,8 +459,13 @@ class Pink7AxisIkSolver:
                 np.asarray(target_xyz, dtype=np.float64),
                 quat_wxyz,
             )
-            if cart_vel is not None:
-                set_posture_costs(self._state, self._posture_costs_for(cart_vel))
+            update_dynamic_posture(
+                self._state,
+                cart_vel,
+                float(dt),
+                posture_active,
+                posture_cost_scale,
+            )
             ik_out = step_and_get(self._state, float(dt))
             q_solution = ik_out["q"].tolist()[: self.joint_num]
             ok = bool(np.all(np.isfinite(q_solution)))

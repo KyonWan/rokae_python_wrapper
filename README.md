@@ -76,8 +76,12 @@ server = RokaeServer(
     joint_num=7,
     q_drag=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
 )
+dt = 1.0 / 30.0
 server.start_realtime_loop(RtControllerMode.jointPosition, "joint_pos")
-server.set_target_joint_pos(np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]))
+server.set_target_joint_pos(
+    np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]),
+    interpolate_time=dt,
+)
 server.stop_realtime_loop()
 ```
 

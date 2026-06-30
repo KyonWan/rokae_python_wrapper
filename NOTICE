@@ -1,0 +1,17 @@
+Rokae Python SDK Wrapper
+Copyright 2026 ROKAE Robotics.
+
+This product includes software developed by ROKAE Robotics.
+
+The Python wrapper code in this repository is licensed under the Apache
+License, Version 2.0.
+
+The Rokae SDK native binaries under
+src/rokae_python_wrapper/rokae_sdk/**/*.so are ROKAE Robotics SDK binary
+components. They are licensed separately under the applicable Rokae SDK
+license or other written agreement with ROKAE Robotics and are not relicensed
+under the Apache License, Version 2.0 that applies to the Python wrapper code.
+
+Unless permitted by the applicable Rokae SDK license or other written
+agreement with ROKAE Robotics, do not separately sublicense, reverse engineer,
+or independently redistribute those SDK binary components.

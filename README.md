@@ -126,4 +126,6 @@ newgrp plugdev
 
 ## 许可证
 
-MIT License
+本仓库中由 ROKAE Robotics 开发的 Python wrapper 代码以 Apache License 2.0 授权。使用、修改和分发时请保留版权、许可证和 NOTICE 中的署名信息。
+
+Rokae SDK 原生库（`src/rokae_python_wrapper/rokae_sdk/**/*.so`）是 ROKAE Robotics 的 SDK 二进制组件，按 ROKAE SDK 适用许可或书面协议单独授权，不因本仓库 Python wrapper 代码采用 Apache License 2.0 而被重新授权。除非 ROKAE Robotics 的适用许可或书面协议允许，请勿单独再授权、反编译或独立分发这些 SDK 二进制。

@@ -4,7 +4,7 @@
 #
 # CPU 绑核（可选）：每侧可单独指定
 #   cpu          臂侧实时控制服务 (rokae_zmq_server) 绑定的核
-#   gripper_cpu  该侧夹爪服务 (rokae_gripper_server) 绑定的核
+#   end_effector.cpu  该侧夹爪服务 (rokae_gripper_server) 绑定的核
 # 取值与 `taskset -c` 一致：单核 "2"、多核 "2,3"、区间 "2-3"。留空/不写则不绑核。
 # 建议：左右臂各占一个隔离核、夹爪各占一个核，彼此错开，避免抢占实时控制循环。
 # 注意：rokae_run.sh 里的 ARM_CONTROL_CPUS 只绑 launcher 进程；各子进程以这里的 cpu 为准。

@@ -1,7 +1,7 @@
 # 单臂：end_effector.type="none" 无夹爪；否则先起夹爪再起臂侧主进程
 # ./scripts/rokae_run.sh --config config/server/single.example.yaml
 #
-# 复制为 *.local.yaml 并按现场修改 IP / q_drag / joint_num / end_effector（勿提交 local 文件）。
+# 复制为 *.local.yaml 并按现场修改 IP / reset_joint_pos / joint_num / end_effector（勿提交 local 文件）。
 
 schema_version: 1
 kind: single
@@ -9,7 +9,7 @@ kind: single
 robot_ip: 192.168.1.10
 host_ip: 192.168.1.100
 joint_num: 7
-q_drag: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]
+reset_joint_pos: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]
 cpu: "6"          # 右臂实时控制服务绑核
 server:
   port: 5556

@@ -47,6 +47,30 @@ pip install -e .
 ./scripts/rokae_run.sh --config config/server/dual.example.yaml
 ```
 
+YAML 配置使用结构化字段；向底层 CLI 启动服务时会自动转换为逗号分隔参数。例如：
+
+```yaml
+reset_joint_pos: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]  # degree
+tool_cog: [0, 0, 0]                                  # mm
+tool_ref_pos: [0, 0, 0, 0, 0, 0]                     # mm, degree
+tool_end_pos: [0, 0, 0, 0, 0, 0]                     # mm, degree
+
+end_effector:
+  type: "none"  # "none", "linkerhand_v10", or "dahuan_gripper"
+```
+
+使用夹爪时，在 `end_effector` 中配置类型、端口、绑核和夹爪参数：
+
+```yaml
+end_effector:
+  type: "linkerhand_v10"
+  port: 5558
+  cpu: "8"
+  slave_addr: "0x27"
+  open_angles: [170, 120, 230, 230, 230, 230, 128, 128, 128, 60]
+  close_angles: [120, 120, 90, 90, 90, 230, 128, 128, 128, 60]
+```
+
 ### 2) 客户端控制示例
 
 ```python
@@ -74,7 +98,7 @@ server = RokaeServer(
     robot_ip="192.168.1.100",
     host_ip="192.168.1.1",
     joint_num=7,
-    q_drag=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    reset_joint_pos=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
 )
 dt = 1.0 / 30.0
 server.start_realtime_loop(RtControllerMode.jointPosition, "joint_pos")
@@ -87,12 +111,13 @@ server.stop_realtime_loop()
 
 ## 关键注意事项
 
-- 调用 `reset_position`（或等效 reset 接口）时，机器人会运动到 `q_drag`，参数必须确认无碰撞风险。
-- `--robot_ip`、`--host_ip`、`--joint_num`、`--q_drag`、`--gripper_slave_addr`（夹爪场景）必须和现场硬件一致。
-- 工具参数优先使用命令行 `--tool_*` 传入，不建议直接改代码常量。
-- `--tool_cog` 单位是 mm，`--tool_inertia` 单位是 kg·mm²，`--tool_end_pos/--tool_ref_pos` 的位移是 mm、姿态是 degree；程序内部会自动转 SI 单位。
+- 调用 `reset_position`（或等效 reset 接口）时，机器人会运动到 `reset_joint_pos`，参数必须确认无碰撞风险。
+- `robot_ip`、`host_ip`、`joint_num`、`reset_joint_pos` 和 `end_effector`（夹爪场景）必须和现场硬件一致。
+- 工具参数优先通过 YAML 或命令行 `--tool_*` 传入，不建议直接改代码常量。
+- YAML / CLI 中的 `reset_joint_pos` 单位是 degree；程序内部会自动转 rad。
+- YAML / CLI 中的 `tool_cog` 单位是 mm，`tool_inertia` 单位是 kg·mm²，`tool_end_pos/tool_ref_pos` 的位移是 mm、姿态是 degree；程序内部会自动转 SI 单位。
 - 如果你必须改 `RokaeServer` 里的 `TOOL_*` 常量，注意这些常量使用 SI（m、kg·m²、rad），不要直接照抄命令行数值。
-- 夹爪场景下需先启动夹爪服务，再给主服务传 `--gripper_address`。
+- 使用 YAML launcher 时，夹爪服务会根据 `end_effector` 自动启动；手动直接调用 `rokae_zmq_server` 时，才需要先启动夹爪服务并传入 `--gripper_address`。
 
 ## 常用参数（`rokae_zmq_server`）
 
@@ -101,7 +126,7 @@ server.stop_realtime_loop()
 - `--joint_num`：关节数（6 或 7）
 - `--zmq_port`：ZMQ 端口（默认 5555）
 - `--zmq_transport`：`tcp` 或 `ipc`
-- `--q_drag`：`reset_position` 时回到的拖拽位姿（弧度）
+- `--reset_joint_pos`：`reset_position` 时回到的关节位置（degree，逗号分隔）
 - `--gripper_address`：夹爪服务地址（使用夹爪时必需）
 
 ## 故障排查

@@ -441,10 +441,10 @@ if __name__ == "__main__":
         help="ZMQ transport protocol: 'tcp' for network, 'ipc' for local (faster, Unix/Linux only)",
     )
     parser.add_argument(
-        "--q_drag",
+        "--reset_joint_pos",
         type=str,
         required=True,
-        help="Drag pose (joint angles in degrees, comma-separated). Required. "
+        help="Reset joint position (joint angles in degrees, comma-separated). Required. "
              "Example for 7-DOF: '-70,34,-64,105,50,0,-10'",
     )
     parser.add_argument(
@@ -487,8 +487,10 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    # 解析拖拽位姿（必需参数）
-    q_drag = np.array([float(x.strip()) * M_PI / 180 for x in args.q_drag.split(",")], dtype=np.float64)
+    # 解析 reset 关节位置（必需参数）
+    reset_joint_pos = np.array(
+        [float(x.strip()) * M_PI / 180 for x in args.reset_joint_pos.split(",")], dtype=np.float64
+    )
 
     logger.info(
         f"启动Rokae服务器: 机器人IP={args.robot_ip}, "
@@ -557,7 +559,7 @@ if __name__ == "__main__":
             args.robot_ip,
             args.host_ip,
             args.joint_num,
-            q_drag=q_drag,
+            reset_joint_pos=reset_joint_pos,
             tool_mass=args.tool_mass,
             tool_center_of_mass=tool_cog,
             tool_inertia_tensor=tool_inertia,

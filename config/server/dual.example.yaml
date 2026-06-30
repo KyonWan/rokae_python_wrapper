@@ -1,6 +1,6 @@
 # 双臂：每侧与单臂相同；end_effector.type="none" 则该侧不起夹爪
 # ./scripts/rokae_run.sh --config config/server/dual.example.yaml
-# 左右 joint_num 可不同（须与各自 q_drag 长度、机型一致）
+# 左右 joint_num 可不同（须与各自 reset_joint_pos 长度、机型一致）
 #
 # CPU 绑核（可选）：每侧可单独指定
 #   cpu          臂侧实时控制服务 (rokae_zmq_server) 绑定的核
@@ -16,7 +16,7 @@ left:
   robot_ip: 192.168.1.11
   host_ip: 192.168.1.100
   joint_num: 7
-  q_drag: [5.0, 60.0, 40.0, 80.0, -10.0, 0.0, 0.0]
+  reset_joint_pos: [5.0, 60.0, 40.0, 80.0, -10.0, 0.0, 0.0]
   cpu: "2"          # 左臂实时控制服务绑核
   server:
     port: 5555
@@ -40,7 +40,7 @@ right:
   robot_ip: 192.168.1.10
   host_ip: 192.168.1.100
   joint_num: 7
-  q_drag: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]
+  reset_joint_pos: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]
   cpu: "6"          # 右臂实时控制服务绑核
   server:
     port: 5556

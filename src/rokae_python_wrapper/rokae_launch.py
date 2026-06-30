@@ -1,4 +1,4 @@
-"""YAML 启动 rokae：end_effector=none 仅臂侧进程；否则先起夹爪再起臂侧。依赖 PyYAML。"""
+"""YAML 启动 rokae：无夹爪时仅启动臂侧进程，否则先起夹爪再起臂侧。依赖 PyYAML。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import yaml
 
 # 与 rokae_zmq_server argparse 一致
 _ARM_SERVER_CLI_KEYS = (
-    "robot_ip host_ip zmq_port joint_num zmq_transport q_drag gripper_address "
+    "robot_ip host_ip zmq_port joint_num zmq_transport reset_joint_pos gripper_address "
     "tool_mass tool_cog tool_inertia tool_end_pos tool_ref_pos"
 ).split()
 
@@ -134,7 +134,7 @@ def _dual_side_flat(arm: dict[str, Any]) -> dict[str, Any]:
         "zmq_port": srv["port"],
         "joint_num": jn,
         "zmq_transport": srv.get("transport", "ipc"),
-        "q_drag": arm["q_drag"],
+        "reset_joint_pos": arm["reset_joint_pos"],
     }
     if ee["type"] != "none":
         out["gripper_address"] = f"ipc:///tmp/rokae_gripper_{ee['port']}"

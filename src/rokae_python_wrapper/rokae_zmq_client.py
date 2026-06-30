@@ -305,7 +305,7 @@ class RokaeZmqClient:
         return result
     
     def reset_position(self, timeout_seconds: float = 30.0) -> None:
-        """重置机器人到拖拽位姿（耗时可长达数秒，使用较长超时）"""
+        """重置机器人到配置的关节位置（耗时可长达数秒，使用较长超时）"""
         self._request("reset_position", timeout_seconds=timeout_seconds)
     
     def close(self):

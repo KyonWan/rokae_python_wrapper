@@ -145,7 +145,7 @@ class RokaeServer:
         robot_ip: str,
         host_ip: str,
         joint_num: Literal[6, 7],
-        q_drag: np.ndarray,
+        reset_joint_pos: np.ndarray,
         tool_mass: float | None = None,
         tool_center_of_mass: Optional[Union[List[float], np.ndarray]] = None,
         tool_inertia_tensor: Optional[Union[List[float], np.ndarray]] = None,
@@ -158,23 +158,23 @@ class RokaeServer:
             robot_ip: 机器人 IP 地址
             host_ip: 主机 IP 地址
             joint_num: 关节数量，必须是 6 或 7
-            q_drag: 拖拽位姿（弧度），必须指定
+            reset_joint_pos: reset 时的关节位置（弧度），必须指定
         
         Raises:
-            ValueError: 如果 q_drag 长度与 joint_num 不匹配
+            ValueError: 如果 reset_joint_pos 长度与 joint_num 不匹配
             RuntimeError: 如果机器人初始化失败
         """
-        # 验证并转换 q_drag
-        q_drag = np.array(q_drag, dtype=np.float64)
-        if q_drag.shape[0] != joint_num:
+        # 验证并转换 reset_joint_pos
+        reset_joint_pos = np.array(reset_joint_pos, dtype=np.float64)
+        if reset_joint_pos.shape[0] != joint_num:
             raise ValueError(
-                f"拖拽位姿长度应为 {joint_num}，当前长度: {q_drag.shape[0]}"
+                f"reset_joint_pos 长度应为 {joint_num}，当前长度: {reset_joint_pos.shape[0]}"
             )
 
         self.robot_ip: str = robot_ip
         self.host_ip: str = host_ip
         self.joint_num: Literal[6, 7] = joint_num
-        self.q_drag: np.ndarray = q_drag
+        self.reset_joint_pos: np.ndarray = reset_joint_pos
 
         # 实例级工具参数（允许不同服务器实例使用不同工具）
         self.tool_mass: float = float(tool_mass) if tool_mass is not None else float(self.TOOL_MASS)
@@ -256,7 +256,7 @@ class RokaeServer:
         # 插值相关参数
         self.joint_interp_start_pos: np.ndarray = np.zeros(self.joint_num, dtype=np.float64)
         self.joint_interp_remain_step: int = 0
-        self._joint_ref: np.ndarray = self.q_drag.copy()
+        self._joint_ref: np.ndarray = self.reset_joint_pos.copy()
         self.joint_target_buffer: Deque[JointTargetPoint] = deque()
         self.cart_interp_start_pos: np.ndarray = np.zeros(6, dtype=np.float64)
         self.cart_interp_remain_step: int = 0
@@ -347,12 +347,6 @@ class RokaeServer:
         self.robot.calibrateForceSensor(all_axes=True, axis_index=0, ec=self.ec)
         time.sleep(0.2)
         logger.info("force sensor calibrate error code: %s", self.ec)
-
-    def _move_to_drag_pose(self) -> None:
-        """移动到拖拽位姿"""
-        logger.info("移动到拖拽位姿...")
-        self.rtCon.MoveJ(0.1, self._read_joint_pos_from_robot().tolist(), self.q_drag.tolist())
-        logger.info("拖拽位姿设置完成")
 
     def _apply_toolset(self) -> None:
         """设置工具集：robot.setToolset + rtCon.setEndEffectorFrame + rtCon.setLoad"""
@@ -632,11 +626,11 @@ class RokaeServer:
         logger.info("[shutdown] 安全关机流程结束")
 
     def reset_position(self) -> None:
-        """重置机器人到拖拽位姿"""
+        """重置机器人到配置的关节位置"""
         logger.info("重置机器人位置...")
         self.stop_realtime_loop()
 
-        self.rtCon.MoveJ(0.5, self._read_joint_pos_from_robot().tolist(), self.q_drag.tolist())
+        self.rtCon.MoveJ(0.5, self._read_joint_pos_from_robot().tolist(), self.reset_joint_pos.tolist())
         logger.info(f"MoveJ 完成，错误码: {self.ec}")
 
         if self.rt_control_mode is not None and self.callback_mode is not None:

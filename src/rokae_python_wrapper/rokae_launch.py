@@ -1,4 +1,4 @@
-"""YAML 启动 rokae：end_effector=none 仅臂侧进程；否则先起夹爪再起臂侧。依赖 PyYAML。"""
+"""YAML 启动 rokae：无夹爪时仅启动臂侧进程，否则先起夹爪再起臂侧。依赖 PyYAML。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import yaml
 
 # 与 rokae_zmq_server argparse 一致
 _ARM_SERVER_CLI_KEYS = (
-    "robot_ip host_ip zmq_port joint_num zmq_transport q_drag gripper_address "
+    "robot_ip host_ip zmq_port joint_num zmq_transport reset_joint_pos gripper_address "
     "tool_mass tool_cog tool_inertia tool_end_pos tool_ref_pos"
 ).split()
 
@@ -23,6 +23,8 @@ _ARM_SERVER_CLI_KEYS = (
 def _fmt(v: Any) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, (list, tuple)):
+        return ",".join(_fmt(x) for x in v)
     return str(v)
 
 
@@ -30,18 +32,40 @@ def _arm_server_argv(d: dict[str, Any]) -> list[str]:
     return [f"--{k}={_fmt(d[k])}" for k in _ARM_SERVER_CLI_KEYS if k in d and d[k] is not None]
 
 
-def _grip_argv(ip: str, jn: int, ee: str, port: int, slave: str, arm: dict[str, Any]) -> list[str]:
+def _end_effector_config(arm: dict[str, Any]) -> dict[str, Any]:
+    """Return normalized end-effector config from the YAML object."""
+    legacy_keys = ("gripper_port", "gripper_slave_addr", "open_angles", "close_angles", "gripper_cpu")
+    found_legacy_keys = [k for k in legacy_keys if k in arm]
+    if found_legacy_keys:
+        raise ValueError(
+            "Gripper fields must be nested under 'end_effector'; "
+            f"move these top-level fields: {', '.join(found_legacy_keys)}"
+        )
+
+    raw = arm.get("end_effector", "none")
+    if not isinstance(raw, dict):
+        raise ValueError("end_effector must be a mapping, for example: end_effector: {type: 'none'}")
+
+    cfg = dict(raw)
+    cfg.setdefault("port", 5557)
+    cfg.setdefault("slave_addr", "0x28")
+    if "type" not in cfg:
+        raise ValueError("end_effector.type is required")
+    return cfg
+
+
+def _grip_argv(ip: str, jn: int, ee: dict[str, Any]) -> list[str]:
     a = [
         f"--robot_ip={ip}",
         f"--joint_num={jn}",
-        f"--end_effector={ee}",
-        f"--gripper_port={port}",
-        f"--gripper_slave_addr={slave}",
+        f"--end_effector={ee['type']}",
+        f"--gripper_port={ee['port']}",
+        f"--gripper_slave_addr={ee['slave_addr']}",
     ]
-    if arm.get("open_angles"):
-        a.append(f"--open_angles={arm['open_angles']}")
-    if arm.get("close_angles"):
-        a.append(f"--close_angles={arm['close_angles']}")
+    if ee.get("open_angles") is not None:
+        a.append(f"--open_angles={_fmt(ee['open_angles'])}")
+    if ee.get("close_angles") is not None:
+        a.append(f"--close_angles={_fmt(ee['close_angles'])}")
     return a
 
 
@@ -76,24 +100,21 @@ def _single_flat(raw: dict[str, Any]) -> dict[str, Any]:
     d.setdefault("joint_num", 7)
     d.setdefault("zmq_port", 5555)
     d.setdefault("zmq_transport", "ipc")
-    d.setdefault("end_effector", "none")
-    d.setdefault("gripper_port", 5557)
-    d.setdefault("gripper_slave_addr", "0x28")
     return d
 
 
 def run_single(cfg: dict[str, Any]) -> None:
     d = _single_flat(cfg)
-    ee = d["end_effector"]
-    if ee != "none":
+    ee = _end_effector_config(d)
+    if ee["type"] != "none":
         _popen(
             "rokae_gripper_server",
-            _grip_argv(d["robot_ip"], d["joint_num"], ee, d["gripper_port"], d["gripper_slave_addr"], d),
-            f"rokae_gripper_{d['gripper_port']}.log",
-            cpus=d.get("gripper_cpu"),
+            _grip_argv(d["robot_ip"], d["joint_num"], ee),
+            f"rokae_gripper_{ee['port']}.log",
+            cpus=ee.get("cpu"),
         )
         time.sleep(1)
-        d["gripper_address"] = f"ipc:///tmp/rokae_gripper_{d['gripper_port']}"
+        d["gripper_address"] = f"ipc:///tmp/rokae_gripper_{ee['port']}"
     flat = {k: d[k] for k in _ARM_SERVER_CLI_KEYS if k in d and d[k] is not None}
     arm_cmd = [sys.executable, "-m", "rokae_python_wrapper.rokae_zmq_server", *_arm_server_argv(flat)]
     cpu_prefix = _taskset_prefix(d.get("cpu"))
@@ -105,7 +126,7 @@ def run_single(cfg: dict[str, Any]) -> None:
 
 def _dual_side_flat(arm: dict[str, Any]) -> dict[str, Any]:
     srv = arm["server"]
-    ee = arm.get("end_effector", "none")
+    ee = _end_effector_config(arm)
     jn = arm.get("joint_num", 7)
     out: dict[str, Any] = {
         "robot_ip": arm["robot_ip"],
@@ -113,10 +134,10 @@ def _dual_side_flat(arm: dict[str, Any]) -> dict[str, Any]:
         "zmq_port": srv["port"],
         "joint_num": jn,
         "zmq_transport": srv.get("transport", "ipc"),
-        "q_drag": arm["q_drag"],
+        "reset_joint_pos": arm["reset_joint_pos"],
     }
-    if ee != "none":
-        out["gripper_address"] = f"ipc:///tmp/rokae_gripper_{arm['gripper_port']}"
+    if ee["type"] != "none":
+        out["gripper_address"] = f"ipc:///tmp/rokae_gripper_{ee['port']}"
     for k in ("tool_mass", "tool_cog", "tool_inertia", "tool_end_pos", "tool_ref_pos"):
         if arm.get(k) is not None:
             out[k] = arm[k]
@@ -145,15 +166,16 @@ def run_dual(cfg: dict[str, Any]) -> None:
     signal.signal(signal.SIGTERM, onsig)
 
     for label, arm, glog in (("左臂", cfg["left"], "rokae_left_gripper.log"), ("右臂", cfg["right"], "rokae_right_gripper.log")):
-        if arm.get("end_effector", "none") != "none":
+        ee = _end_effector_config(arm)
+        if ee["type"] != "none":
             print(f"启动{label}夹爪...", flush=True)
             jn = arm.get("joint_num", 7)
             ps.append(
                 _popen(
                     "rokae_gripper_server",
-                    _grip_argv(arm["robot_ip"], jn, arm["end_effector"], arm["gripper_port"], arm["gripper_slave_addr"], arm),
+                    _grip_argv(arm["robot_ip"], jn, ee),
                     glog,
-                    cpus=arm.get("gripper_cpu"),
+                    cpus=ee.get("cpu"),
                 )
             )
     time.sleep(1)

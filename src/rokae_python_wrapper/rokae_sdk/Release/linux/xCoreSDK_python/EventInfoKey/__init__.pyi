@@ -6,4 +6,4 @@ from . import LogReporter
 from . import MoveExecution
 from . import RlExecution
 from . import Safety
-__all__ = ['LogReporter', 'MoveExecution', 'RlExecution', 'Safety']
+__all__: list[str] = ['LogReporter', 'MoveExecution', 'RlExecution', 'Safety']

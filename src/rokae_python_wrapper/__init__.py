@@ -20,6 +20,7 @@ __all__ = [
     "GripperServer",
     "LinkerhandV10Server",
     "DahuanGripperServer",
+    "JodellRG050GripperServer",
 ]
 
 
@@ -42,6 +43,9 @@ def __getattr__(name: str) -> Any:
         return getattr(mod, name)
     if name in {"DahuanGripperServer"}:
         mod = importlib.import_module(".grippers.dahuan_gripper_server", __name__)
+        return getattr(mod, name)
+    if name in {"JodellRG050GripperServer"}:
+        mod = importlib.import_module(".grippers.jodell_rg050_gripper_server", __name__)
         return getattr(mod, name)
 
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

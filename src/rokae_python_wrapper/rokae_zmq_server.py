@@ -12,15 +12,16 @@ import platform
 import signal
 import threading
 import time
-from typing import Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Union
 
 import msgpack
 import numpy as np
 import zmq
 
-from .grippers.gripper_proxy import GripperProxy
-from .grippers.gripper_server import GripperServer
-from .rokae_server import RokaeServer
+if TYPE_CHECKING:
+    from .grippers.gripper_proxy import GripperProxy
+    from .grippers.gripper_server import GripperServer
+    from .rokae_server import RokaeServer
 
 logger = logging.getLogger(__name__)
 
@@ -229,6 +230,10 @@ class RokaeZmqServer:
             elif method == "get_robot_info":
                 info = self.rokae_server.get_robot_info()
                 return {"success": True, "result": info}
+
+            elif method == "get_joint_position_limits":
+                limits = self.rokae_server.get_joint_position_limits()
+                return {"success": True, "result": limits}
 
             elif method == "get_tool_info":
                 """
@@ -484,8 +489,47 @@ if __name__ == "__main__":
         default=None,
         help="Tool reference pose '[x,y,z,rx,ry,rz]' where x,y,z are in millimeters and rx,ry,rz are in degrees. If not set, RokaeServer default is used.",
     )
-
+    parser.add_argument(
+        "--joint_coupling_vertices",
+        type=str,
+        default=None,
+        help=(
+            "AR robots only: symmetric J6/J7 coupled-limit corners in degrees as "
+            "'x_top,y_max,x_max,y_right', for example '17,90,60,53'."
+        ),
+    )
+    parser.add_argument(
+        "--fake_sdk",
+        type=str,
+        default=None,
+        choices=["true", "false", "1", "0", "yes", "no", "on", "off"],
+        help="Use fake Rokae SDK backend for dry-run 1kHz command logging.",
+    )
+    parser.add_argument(
+        "--fake_sdk_log_dir",
+        type=str,
+        default=None,
+        help="Fake SDK CSV log directory. Only used when fake SDK is enabled.",
+    )
+    parser.add_argument(
+        "--fake_sdk_log_every_n",
+        type=int,
+        default=None,
+        help="Log every N fake 1kHz callback frames. Default: 1.",
+    )
     args = parser.parse_args()
+
+    if args.fake_sdk is not None:
+        fake_sdk_enabled = args.fake_sdk.lower() in {"true", "1", "yes", "on"}
+        os.environ["ROKAE_FAKE_SDK"] = "1" if fake_sdk_enabled else "0"
+    if args.fake_sdk_log_dir is not None:
+        os.environ["ROKAE_FAKE_SDK_LOG_DIR"] = args.fake_sdk_log_dir
+    if args.fake_sdk_log_every_n is not None:
+        os.environ["ROKAE_FAKE_SDK_LOG_EVERY_N"] = str(args.fake_sdk_log_every_n)
+
+    from .grippers.gripper_proxy import GripperProxy
+    from .grippers.gripper_server import GripperServer
+    from .rokae_server import RokaeServer
 
     # 解析 reset 关节位置（必需参数）
     reset_joint_pos = np.array(
@@ -519,6 +563,9 @@ if __name__ == "__main__":
     tool_inertia_kg_mm2 = _parse_vec(args.tool_inertia, 3, "tool_inertia")
     tool_end_pos_raw = _parse_vec(args.tool_end_pos, 6, "tool_end_pos")
     tool_ref_pos_raw = _parse_vec(args.tool_ref_pos, 6, "tool_ref_pos")
+    joint_coupling_vertices_deg = _parse_vec(
+        args.joint_coupling_vertices, 4, "joint_coupling_vertices"
+    )
 
     tool_cog = None
     if tool_cog_mm is not None:
@@ -539,6 +586,12 @@ if __name__ == "__main__":
         tool_ref_pos = tool_ref_pos_raw.copy()
         tool_ref_pos[:3] = tool_ref_pos[:3] / 1000.0  # mm -> m
         tool_ref_pos[3:] = tool_ref_pos[3:] * M_PI / 180.0  # deg -> rad
+
+    joint_coupling_vertices = None
+    if joint_coupling_vertices_deg is not None:
+        joint_coupling_vertices = np.deg2rad(
+            joint_coupling_vertices_deg.reshape(2, 2)
+        )
 
     shutdown_event = threading.Event()
 
@@ -565,6 +618,7 @@ if __name__ == "__main__":
             tool_inertia_tensor=tool_inertia,
             tool_end_pos=tool_end_pos,
             tool_ref_pos=tool_ref_pos,
+            joint_coupling_vertices=joint_coupling_vertices,
         )
 
         # 创建夹爪服务器：有 gripper_address 则用 GripperProxy，否则用 GripperServer stub（无夹爪）

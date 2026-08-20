@@ -9,7 +9,7 @@ Remark: 其它执行信息，目前包括目标点距离过近的告警信息; �
 CustomInfo: 用户自定义信息, 对应NrtCommand.customInfo
 """
 from __future__ import annotations
-__all__ = ['CustomInfo', 'Error', 'ID', 'ReachTarget', 'Remark', 'WaypointIndex']
+__all__: list[str] = ['CustomInfo', 'Error', 'ID', 'ReachTarget', 'Remark', 'WaypointIndex']
 CustomInfo: str = 'customInfo'
 Error: str = 'error'
 ID: str = 'cmdID'

@@ -10,6 +10,8 @@ robot_ip: 192.168.1.10
 host_ip: 192.168.1.100
 joint_num: 7
 reset_joint_pos: [-10.0, 55.5, -40.0, 90.0, 30.0, 0.0, 0.0]
+# 仅AR机型：J6/J7耦合图第一象限斜边两端点
+joint_coupling_vertices: [[17.0, 90.0], [60.0, 53.0]]
 cpu: "6"          # 右臂实时控制服务绑核
 server:
   port: 5556

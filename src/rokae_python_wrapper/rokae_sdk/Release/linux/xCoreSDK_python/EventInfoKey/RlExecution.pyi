@@ -8,7 +8,7 @@ ExecuteLine: 执行行号; 类型int
 ExecuteFile: 正在执行的文件名; 类型string
 """
 from __future__ import annotations
-__all__ = ['ExecuteFile', 'ExecuteLine', 'LookaheadFile', 'LookaheadLine', 'TaskName']
+__all__: list[str] = ['ExecuteFile', 'ExecuteLine', 'LookaheadFile', 'LookaheadLine', 'TaskName']
 ExecuteFile: str = 'executeFile'
 ExecuteLine: str = 'executeLine'
 LookaheadFile: str = 'lookaheadFile'

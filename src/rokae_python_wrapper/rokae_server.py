@@ -21,6 +21,10 @@ from scipy.spatial.transform import Rotation as R
 from .grippers.gripper_server import GripperServer
 from .cart_fir_filter import CartPosFirFilter
 from .joint_fir_filter import JointPosFirFilter
+from .rokae_kinematics.joint_coupling_limit import (
+    SymmetricJointCouplingLimit,
+    is_ar_robot_type,
+)
 from .rokae_sdk import xCoreSDK_python as rokae_sdk_api
 from .rokae_sdk.xCoreSDK_python import (
     CartesianPosition,
@@ -116,10 +120,15 @@ class RokaeServer:
     MAX_ANGULAR_VEL: float = 0.5     # 最大角速度（弧度/秒）
     MAX_LINEAR_ACC: float = 2.0      # 最大线加速度（米/秒^2）
     MAX_ANGULAR_ACC: float = 2.0     # 最大角加速度（弧度/秒^2）
-    MAX_JOINT_VEL: float = M_PI / 4  # 最大关节速度（弧度/秒）
+    MAX_JOINT_VEL: float = M_PI / 5  # 最大关节速度（弧度/秒）
     MAX_JOINT_ACC: float = M_PI     # 最大关节加速度（弧度/秒^2）
+    JOINT_POSITION_LIMIT_MARGIN: float = 2.0 * M_PI / 180.0  # 控制器软限位内侧安全余量
+    JOINT_POSITION_IK_INSET: float = 0.5 * M_PI / 180.0  # IK 限位相对硬截断线再内缩
     JOINT_FIR_WINDOW_SIZES: List[int] = [50,50]
     CART_FIR_WINDOW_SIZES: List[int] = [50, 50]
+    NRT_MOVE_J_SPEED: float = 200.0
+    NRT_MOVE_ZONE: float = 10.0
+    NRT_MOVE_TIMEOUT: float = 30.0
 
     # 阻抗参数
     JOINT_IMPEDANCE_6DOF: List[float] = [1500, 1500, 1500, 300, 300, 300]
@@ -151,6 +160,7 @@ class RokaeServer:
         tool_inertia_tensor: Optional[Union[List[float], np.ndarray]] = None,
         tool_end_pos: Optional[Union[List[float], np.ndarray]] = None,
         tool_ref_pos: Optional[Union[List[float], np.ndarray]] = None,
+        joint_coupling_vertices: Optional[Union[List[List[float]], np.ndarray]] = None,
     ) -> None:
         """初始化 RokaeServer
         
@@ -175,6 +185,13 @@ class RokaeServer:
         self.host_ip: str = host_ip
         self.joint_num: Literal[6, 7] = joint_num
         self.reset_joint_pos: np.ndarray = reset_joint_pos
+        self.robot_type: str = ""
+        self.joint_coupling_limit: SymmetricJointCouplingLimit | None = None
+        self._joint_coupling_vertices: np.ndarray | None = None
+        if joint_coupling_vertices is not None:
+            self._joint_coupling_vertices = np.asarray(
+                joint_coupling_vertices, dtype=np.float64
+            ).reshape(2, 2)
 
         # 实例级工具参数（允许不同服务器实例使用不同工具）
         self.tool_mass: float = float(tool_mass) if tool_mass is not None else float(self.TOOL_MASS)
@@ -243,6 +260,15 @@ class RokaeServer:
         self.target_joint_pos: np.ndarray = np.zeros(self.joint_num, dtype=np.float64)
         self.target_cart_vel: np.ndarray = np.zeros(6, dtype=np.float64)
 
+        # 控制器软限位及实际下发使用的安全限位。初始化连接后通过 getSoftLimit() 填充。
+        self.joint_position_lower_limits: np.ndarray | None = None
+        self.joint_position_upper_limits: np.ndarray | None = None
+        self.safe_joint_position_lower_limits: np.ndarray | None = None
+        self.safe_joint_position_upper_limits: np.ndarray | None = None
+        self.ik_joint_position_lower_limits: np.ndarray | None = None
+        self.ik_joint_position_upper_limits: np.ndarray | None = None
+        self._last_joint_limit_warning_time: float = 0.0
+
         # 控制状态
         self.__terminate_realtime_loop: bool = False
         self.__in_realtime_loop: bool = False
@@ -298,6 +324,16 @@ class RokaeServer:
                 self.robot = rokae_sdk_api.ArRobot(self.robot_ip, self.host_ip)
 
             logger.info("连接机械臂成功")
+            robot_info = self.get_robot_info()
+            self.robot_type = str(robot_info["type"])
+            actual_joint_num = int(robot_info["joint_num"])
+            if actual_joint_num != self.joint_num:
+                raise RuntimeError(
+                    "配置关节数与控制器不一致: "
+                    f"joint_num={self.joint_num}, robotInfo.joint_num={actual_joint_num}"
+                )
+            self._configure_joint_coupling_limit()
+            self._load_joint_position_limits()
 
             # 标定力传感器
             self._calibrate_force_sensor()
@@ -312,7 +348,7 @@ class RokaeServer:
             logger.info("设置实时控制参数...")
             self.robot.setRtNetworkTolerance(80, self.ec)
             self.robot.setMotionControlMode(
-                rokae_sdk_api.MotionControlMode.RtCommandMode, self.ec
+                rokae_sdk_api.MotionControlMode.RtCommandMode, self.ec, False
             )
             self.robot.setPowerState(True, self.ec)
             self.rtCon = self.robot.getRtMotionController()
@@ -374,6 +410,126 @@ class RokaeServer:
                 f"jointPos 长度 {q.size} 小于配置的 joint_num={self.joint_num}"
             )
         return q[: self.joint_num].copy()
+
+    def _load_joint_position_limits(self) -> None:
+        """读取控制器软限位，并在内侧生成供 IK/实时命令使用的安全限位。"""
+        try:
+            soft_limits = rokae_sdk_api.PyTypeVectorArrayDouble2()
+            self.ec.clear()
+            self.robot.getSoftLimit(soft_limits, self.ec)
+            if self.ec.get("ec", 0) != 0:
+                raise RuntimeError(f"getSoftLimit failed, ec={self.ec}")
+
+            limits = np.asarray(soft_limits.content(), dtype=np.float64)
+            if limits.ndim != 2 or limits.shape[0] < self.joint_num or limits.shape[1] != 2:
+                raise ValueError(
+                    f"unexpected soft-limit shape {limits.shape}, expected ({self.joint_num}, 2)"
+                )
+            limits = limits[: self.joint_num]
+            lower = limits[:, 0].copy()
+            upper = limits[:, 1].copy()
+            if not np.all(np.isfinite(limits)) or np.any(upper <= lower):
+                raise ValueError(f"invalid controller soft limits: {limits.tolist()}")
+
+            margin = float(self.JOINT_POSITION_LIMIT_MARGIN)
+            safe_lower = lower + margin
+            safe_upper = upper - margin
+            if np.any(safe_upper <= safe_lower):
+                raise ValueError(
+                    f"soft limits are too narrow for {margin:.6f} rad margin: {limits.tolist()}"
+                )
+
+            ik_inset = float(self.JOINT_POSITION_IK_INSET)
+            ik_lower = safe_lower + ik_inset
+            ik_upper = safe_upper - ik_inset
+            if np.any(ik_upper <= ik_lower):
+                raise ValueError(
+                    "safe limits are too narrow for the IK inset "
+                    f"{ik_inset:.6f} rad: {limits.tolist()}"
+                )
+
+            self.joint_position_lower_limits = lower
+            self.joint_position_upper_limits = upper
+            self.safe_joint_position_lower_limits = safe_lower
+            self.safe_joint_position_upper_limits = safe_upper
+            self.ik_joint_position_lower_limits = ik_lower
+            self.ik_joint_position_upper_limits = ik_upper
+        except Exception as exc:
+            logger.warning("读取控制器关节软限位失败，将不启用动态位置保护: %s", exc)
+
+    def get_joint_position_limits(self) -> Dict[str, object] | None:
+        """返回控制器原始软限位和带安全余量的命令限位（单位 rad）。"""
+        if self.safe_joint_position_lower_limits is None:
+            return None
+        result: Dict[str, object] = {
+            "lower": self.joint_position_lower_limits.tolist(),
+            "upper": self.joint_position_upper_limits.tolist(),
+            "safe_lower": self.safe_joint_position_lower_limits.tolist(),
+            "safe_upper": self.safe_joint_position_upper_limits.tolist(),
+            "ik_lower": self.ik_joint_position_lower_limits.tolist(),
+            "ik_upper": self.ik_joint_position_upper_limits.tolist(),
+            "margin": float(self.JOINT_POSITION_LIMIT_MARGIN),
+            "ik_inset": float(self.JOINT_POSITION_IK_INSET),
+        }
+        if self.joint_coupling_limit is not None:
+            result["coupling"] = self.joint_coupling_limit.to_dict(
+                safe_inset=self.JOINT_POSITION_LIMIT_MARGIN,
+                ik_inset=(
+                    self.JOINT_POSITION_LIMIT_MARGIN + self.JOINT_POSITION_IK_INSET
+                ),
+            )
+        return result
+
+    def _clip_joint_position_target(self, target: np.ndarray) -> np.ndarray:
+        """将关节目标限制在控制器软限位内侧；限位只阻止继续向外。"""
+        if not np.all(np.isfinite(target)):
+            raise ValueError(f"关节目标包含非有限值: {target.tolist()}")
+        if self.safe_joint_position_lower_limits is None:
+            return target
+        clipped = np.clip(
+            target,
+            self.safe_joint_position_lower_limits,
+            self.safe_joint_position_upper_limits,
+        )
+        if self.joint_coupling_limit is not None:
+            indices = self.joint_coupling_limit.joint_indices
+            clipped[list(indices)] = self.joint_coupling_limit.project(
+                clipped[list(indices)], self.JOINT_POSITION_LIMIT_MARGIN
+            )
+        if not np.allclose(clipped, target, rtol=0.0, atol=1e-12):
+            now = time.monotonic()
+            if now - self._last_joint_limit_warning_time >= 1.0:
+                indices = np.flatnonzero(np.abs(clipped - target) > 1e-12)
+                details = [
+                    {
+                        "joint": int(i + 1),
+                        "requested_deg": round(float(np.rad2deg(target[i])), 3),
+                        "clipped_deg": round(float(np.rad2deg(clipped[i])), 3),
+                    }
+                    for i in indices
+                ]
+                logger.warning("关节目标触及安全限位，已截断而不中止实时控制: %s", details)
+                self._last_joint_limit_warning_time = now
+        return clipped
+
+    def _clip_joint_position_command(self, command: np.ndarray) -> np.ndarray:
+        """最终命令只做控制器边界兜底，避免把边界外的当前姿态瞬间拉到安全线。"""
+        if not np.all(np.isfinite(command)):
+            raise ValueError(f"关节命令包含非有限值: {command.tolist()}")
+        if self.joint_position_lower_limits is None:
+            return command
+        epsilon = 1e-7
+        clipped = np.clip(
+            command,
+            self.joint_position_lower_limits + epsilon,
+            self.joint_position_upper_limits - epsilon,
+        )
+        if self.joint_coupling_limit is not None:
+            indices = self.joint_coupling_limit.joint_indices
+            clipped[list(indices)] = self.joint_coupling_limit.project(
+                clipped[list(indices)], epsilon
+            )
+        return clipped
 
     @property
     def is_in_realtime_loop(self) -> bool:
@@ -438,6 +594,9 @@ class RokaeServer:
             self.rtCon.stopLoop()
             self.robot.stopReceiveRobotState()
 
+        if self.rtCon is None:
+            self._enter_rt_command_mode()
+
         self._apply_toolset()
 
         # 初始化位置
@@ -489,12 +648,33 @@ class RokaeServer:
             self._stop_state_update_loop()
             self.robot.stopReceiveRobotState()
             raise
+
         self.__in_realtime_loop = True
 
         logger.info(
             f"实时控制循环已启动: 控制模式={rt_control_mode}, "
             f"回调模式={callback_mode}"
         )
+
+    def _configure_joint_coupling_limit(self) -> None:
+        """Enable the configured J6/J7 polygon only for an actual AR robot."""
+        self.joint_coupling_limit = None
+        if self._joint_coupling_vertices is None:
+            return
+        if not is_ar_robot_type(self.robot_type):
+            logger.warning(
+                "机型 %s 不是 AR，忽略 joint_coupling_vertices，继续使用逐轴软限位",
+                self.robot_type,
+            )
+            return
+        if self.joint_num != 7:
+            raise ValueError(
+                f"AR J6/J7 coupling limit requires 7 joints, got {self.joint_num}"
+            )
+        self.joint_coupling_limit = SymmetricJointCouplingLimit(
+            self._joint_coupling_vertices
+        )
+        logger.info("AR 机型 %s 已启用 J6/J7 耦合限位", self.robot_type)
 
     def _start_state_update_loop(self) -> None:
         """启动独立状态读取线程，避免在实时 callback 内阻塞读状态。"""
@@ -593,8 +773,61 @@ class RokaeServer:
 
         self.stop_realtime_loop()
 
+    def _disconnect_rt_network(self) -> None:
+        """关闭 RCI 网络端口，避免重新进入实时模式时 reconnect 失败。"""
+        if not hasattr(self, "rtCon") or self.rtCon is None:
+            return
+        try:
+            self.rtCon.disconnectNetwork()
+            logger.info("RT network disconnected")
+        except RuntimeError as exc:
+            logger.warning("disconnectNetwork failed or already disconnected: %s", exc)
+
+    def _wait_robot_idle(self, timeout: float = NRT_MOVE_TIMEOUT) -> None:
+        """等待 NRT 运动结束。"""
+        deadline = time.time() + timeout
+        state = rokae_sdk_api.OperationState.unknown
+        while time.time() < deadline:
+            self.ec.clear()
+            state = self.robot.operationState(self.ec)
+            if state in (
+                rokae_sdk_api.OperationState.idle,
+                rokae_sdk_api.OperationState.unknown,
+            ):
+                return
+            time.sleep(0.1)
+        raise TimeoutError(f"NRT motion did not become idle within {timeout}s, state={state}")
+
+    def _enter_nrt_command_mode(self) -> None:
+        """干净退出实时控制并进入 NRT command mode。"""
+        self._stop_realtime_if_needed()
+        self._disconnect_rt_network()
+        self.rtCon = None
+
+        self.ec.clear()
+        if self.robot.operateMode(self.ec) != rokae_sdk_api.OperateMode.automatic:
+            self.robot.setOperateMode(rokae_sdk_api.OperateMode.automatic, self.ec)
+        self.robot.setMotionControlMode(
+            rokae_sdk_api.MotionControlMode.NrtCommandMode, self.ec, False
+        )
+        self.robot.moveReset(self.ec)
+        logger.info("已进入 NRT command mode，错误码: %s", self.ec)
+
+    def _enter_rt_command_mode(self) -> None:
+        """恢复 RT command mode 并刷新 RT controller。"""
+        self.ec.clear()
+        if self.robot.operateMode(self.ec) != rokae_sdk_api.OperateMode.automatic:
+            self.robot.setOperateMode(rokae_sdk_api.OperateMode.automatic, self.ec)
+        self.robot.setRtNetworkTolerance(80, self.ec)
+        self.robot.setMotionControlMode(
+            rokae_sdk_api.MotionControlMode.RtCommandMode, self.ec, False
+        )
+        self.robot.setPowerState(True, self.ec)
+        self.rtCon = self.robot.getRtMotionController()
+        logger.info("已恢复 RT command mode，错误码: %s", self.ec)
+
     def _switch_motion_mode_to_idle(self) -> None:
-        self.robot.setMotionControlMode(rokae_sdk_api.MotionControlMode.Idle, self.ec)
+        self.robot.setMotionControlMode(rokae_sdk_api.MotionControlMode.Idle, self.ec, False)
         logger.info("[shutdown] 已切换到 Idle 模式")
 
     def _switch_operate_mode_to_manual(self) -> None:
@@ -628,14 +861,31 @@ class RokaeServer:
     def reset_position(self) -> None:
         """重置机器人到配置的关节位置"""
         logger.info("重置机器人位置...")
-        self.stop_realtime_loop()
 
-        self.rtCon.MoveJ(0.5, self._read_joint_pos_from_robot().tolist(), self.reset_joint_pos.tolist())
-        logger.info(f"MoveJ 完成，错误码: {self.ec}")
+        rt_control_mode = self.rt_control_mode
+        callback_mode = self.callback_mode
 
-        if self.rt_control_mode is not None and self.callback_mode is not None:
+        self._enter_nrt_command_mode()
+        cmd = rokae_sdk_api.MoveAbsJCommand(
+            JointPosition(self.reset_joint_pos.tolist()),
+            self.NRT_MOVE_J_SPEED,
+            self.NRT_MOVE_ZONE,
+        )
+        cmd_id = rokae_sdk_api.PyString()
+        self.robot.moveAppend([cmd], cmd_id, self.ec)
+        logger.info("NRT MoveAbsJ append 完成，cmd_id=%s，错误码: %s", cmd_id.content(), self.ec)
+        self.robot.moveStart(self.ec)
+        if self.ec.get("ec", 0) != 0:
+            raise RuntimeError(f"NRT MoveAbsJ start failed, ec={self.ec}")
+        self._wait_robot_idle()
+        self.robot.moveReset(self.ec)
+        self.update_cart_and_joint_pos()
+        logger.info("NRT MoveAbsJ reset 完成，错误码: %s", self.ec)
+
+        if rt_control_mode is not None and callback_mode is not None:
             logger.info("重新启动实时控制循环")
-            self.start_realtime_loop(self.rt_control_mode, self.callback_mode)
+            self._enter_rt_command_mode()
+            self.start_realtime_loop(rt_control_mode, callback_mode)
 
     def _update_proprioceptive_data(self) -> None:
         """更新本体感知数据（关节角度、位置、速度等）"""
@@ -837,7 +1087,8 @@ class RokaeServer:
             #     max_joint_vel=np.full(self.joint_num, self.MAX_JOINT_VEL, dtype=np.float64),
             #     max_joint_acc=np.full(self.joint_num, self.MAX_JOINT_ACC, dtype=np.float64),
             # )
-            # self.joint_pos_fir_filter.sync_output(self.joint_pos_cmd)
+            self.joint_pos_cmd = self._clip_joint_position_command(self.joint_pos_cmd)
+            self.joint_pos_fir_filter.sync_output(self.joint_pos_cmd)
 
             # 更新内部命令速度估计，供下一次加速度约束使用
             self.joint_vel_cmd = (self.joint_pos_cmd - last_joint_pos) / self.CONTROL_PERIOD
@@ -878,6 +1129,7 @@ class RokaeServer:
 
         with self.lock:
             target_joint_pos = np.array(target_joint_pos, dtype=np.float64)
+            target_joint_pos = self._clip_joint_position_target(target_joint_pos)
             self.joint_target_buffer.append(
                 JointTargetPoint(
                     pos=target_joint_pos,
@@ -954,13 +1206,13 @@ class RokaeServer:
         desired_vel = desired_vel / vel_discount_factor
 
         # 先根据加速度限制对速度进行二次约束：v_new = v_last + a * dt，且 |a| <= max_acc
-        desired_acc = (desired_vel - last_joint_vel) / period
-        acc_discount_factor = max(np.max(np.abs(desired_acc / max_joint_acc)), 1.0)
-        desired_acc = desired_acc / acc_discount_factor
-        joint_vel = last_joint_vel + desired_acc * period
+        # desired_acc = (desired_vel - last_joint_vel) / period
+        # acc_discount_factor = max(np.max(np.abs(desired_acc / max_joint_acc)), 1.0)
+        # desired_acc = desired_acc / acc_discount_factor
+        # joint_vel = last_joint_vel + desired_acc * period
 
         # joint_pos = last_joint_pos + last_joint_vel * period + 0.5 * desired_acc * (period ** 2)
-        joint_pos = last_joint_pos + joint_vel * period
+        joint_pos = last_joint_pos + desired_vel * period
 
         return joint_pos
 

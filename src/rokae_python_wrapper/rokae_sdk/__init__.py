@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import os
 import platform
 import sys
 import sysconfig
@@ -53,6 +54,12 @@ def _load_xcore_sdk():
     module_name = f"{__name__}.xCoreSDK_python"
     if module_name in sys.modules:
         return sys.modules[module_name]
+
+    if os.environ.get("ROKAE_FAKE_SDK", "").lower() in {"1", "true", "yes", "on"}:
+        from . import fake_xCoreSDK_python as module
+
+        sys.modules[module_name] = module
+        return module
 
     sdk_binary = _find_xcore_sdk_binary()
     spec = importlib.util.spec_from_file_location(module_name, sdk_binary)

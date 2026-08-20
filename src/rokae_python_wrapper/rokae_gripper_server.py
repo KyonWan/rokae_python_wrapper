@@ -15,6 +15,7 @@ import msgpack
 import zmq
 
 from .grippers.dahuan_gripper_server import DahuanGripperServer
+from .grippers.jodell_rg050_gripper_server import JodellRG050GripperServer
 from .grippers.linkerhand_v10_server import LinkerhandV10Server
 from .rokae_sdk import xCoreSDK_python as rokae_sdk_api
 
@@ -26,6 +27,13 @@ def get_bind_address(port: int) -> str:
     if platform.system() == "Windows":
         return f"tcp://127.0.0.1:{port}"
     return f"ipc:///tmp/rokae_gripper_{port}"
+
+
+def create_robot(robot_ip: str, joint_num: int):
+    """创建用于末端 RS485/Modbus 控制的机器人对象。"""
+    if joint_num == 6:
+        return rokae_sdk_api.xMateRobot(robot_ip)
+    return rokae_sdk_api.xMateErProRobot(robot_ip)
 
 
 def main() -> None:
@@ -42,7 +50,7 @@ def main() -> None:
         "--end_effector",
         type=str,
         required=True,
-        choices=["linkerhand_v10", "dahuan_gripper"],
+        choices=["linkerhand_v10", "dahuan_gripper", "jodell_RG050_gripper"],
         help="End effector type",
     )
     parser.add_argument(
@@ -54,8 +62,8 @@ def main() -> None:
     parser.add_argument(
         "--gripper_slave_addr",
         type=str,
-        default="0x27",
-        help="Modbus slave address for linkerhand_v10 (e.g. 0x27, 0x28)",
+        default=None,
+        help="Modbus slave address for end effector (e.g. 0x27, 0x28, 0x09)",
     )
     parser.add_argument(
         "--open_angles",
@@ -73,19 +81,18 @@ def main() -> None:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-    # 创建仅用于 Modbus 的 robot 实例（不启动实时控制）
     ec: dict = {}
-    if args.joint_num == 6:
-        robot = rokae_sdk_api.xMateRobot(args.robot_ip)
-    else:
-        robot = rokae_sdk_api.xMateErProRobot(args.robot_ip)
+    robot = create_robot(args.robot_ip, args.joint_num)
 
     if args.end_effector == "dahuan_gripper":
         open_angles = [int(x) for x in args.open_angles.split(",")] if args.open_angles else None
 
         gripper = DahuanGripperServer(robot, ec,open_angles)
+    elif args.end_effector == "jodell_RG050_gripper":
+        slave_addr = int(args.gripper_slave_addr or "0x09", 16)
+        gripper = JodellRG050GripperServer(robot, ec, slave_addr=slave_addr)
     else:
-        slave_addr = int(args.gripper_slave_addr, 16)
+        slave_addr = int(args.gripper_slave_addr or "0x27", 16)
         open_angles = [int(x) for x in args.open_angles.split(",")] if args.open_angles else None
         close_angles = [int(x) for x in args.close_angles.split(",")] if args.close_angles else None
         gripper = LinkerhandV10Server(
@@ -113,11 +120,14 @@ def main() -> None:
                 msg = msgpack.unpackb(raw, raw=False)
                 cmd = msg.get("cmd")
                 if cmd == "open":
+                    logger.info("Received gripper cmd: open")
                     gripper.open()
                 elif cmd == "close":
+                    logger.info("Received gripper cmd: close")
                     gripper.close()
                 elif cmd == "set_hand_angles" and hasattr(gripper, "set_joint_angles"):
                     angles = msg.get("angles", [])
+                    logger.info("Received gripper cmd: set_hand_angles")
                     gripper.set_joint_angles(angles)
                 else:
                     logger.warning(f"Unknown or unsupported cmd: {cmd}")

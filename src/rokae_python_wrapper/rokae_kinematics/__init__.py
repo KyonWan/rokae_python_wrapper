@@ -13,6 +13,7 @@ from .cartesian_ik_solver import (
     create_cartesian_ik_solver,
 )
 from .rokae_ik_solver import XCoreModelSession, T_flan_to_pos16, solve_joint_pos
+from .joint_coupling_limit import SymmetricJointCouplingLimit, is_ar_robot_type
 from .urdf_presets import (
     find_end_effector_frame,
     find_urdf_path,
@@ -35,6 +36,8 @@ __all__ = [
     "T_flan_to_pos16",
     "solve_joint_pos",
     "create_cartesian_ik_solver",
+    "SymmetricJointCouplingLimit",
+    "is_ar_robot_type",
     "find_urdf_path",
     "find_end_effector_frame",
     "resolve_arm_kinematics",

@@ -245,6 +245,10 @@ class RokaeZmqClient:
             raise RokaeZmqClientError("get_robot_info returned None")
         return result
 
+    def get_joint_position_limits(self) -> Optional[Dict[str, Any]]:
+        """读取控制器软限位及服务端带余量的安全限位（单位 rad）。"""
+        return self._request("get_joint_position_limits")
+
     def get_tool_info(self) -> Dict[str, Any]:
         """获取当前服务器侧配置的工具参数。
         

@@ -6,9 +6,11 @@
 from .gripper_server import GripperServer
 from .linkerhand_v10_server import LinkerhandV10Server
 from .dahuan_gripper_server import DahuanGripperServer
+from .jodell_rg050_gripper_server import JodellRG050GripperServer
 
 __all__ = [
     "GripperServer",
     "LinkerhandV10Server",
     "DahuanGripperServer",
+    "JodellRG050GripperServer",
 ]

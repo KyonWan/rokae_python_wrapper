@@ -16,7 +16,8 @@ import yaml
 # 与 rokae_zmq_server argparse 一致
 _ARM_SERVER_CLI_KEYS = (
     "robot_ip host_ip zmq_port joint_num zmq_transport reset_joint_pos gripper_address "
-    "tool_mass tool_cog tool_inertia tool_end_pos tool_ref_pos"
+    "tool_mass tool_cog tool_inertia tool_end_pos tool_ref_pos joint_coupling_vertices "
+    "fake_sdk fake_sdk_log_dir fake_sdk_log_every_n"
 ).split()
 
 
@@ -138,7 +139,17 @@ def _dual_side_flat(arm: dict[str, Any]) -> dict[str, Any]:
     }
     if ee["type"] != "none":
         out["gripper_address"] = f"ipc:///tmp/rokae_gripper_{ee['port']}"
-    for k in ("tool_mass", "tool_cog", "tool_inertia", "tool_end_pos", "tool_ref_pos"):
+    for k in (
+        "tool_mass",
+        "tool_cog",
+        "tool_inertia",
+        "tool_end_pos",
+        "tool_ref_pos",
+        "joint_coupling_vertices",
+        "fake_sdk",
+        "fake_sdk_log_dir",
+        "fake_sdk_log_every_n",
+    ):
         if arm.get(k) is not None:
             out[k] = arm[k]
     return out

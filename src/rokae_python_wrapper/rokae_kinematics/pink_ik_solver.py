@@ -12,11 +12,12 @@ from scipy.spatial.transform import Rotation as R
 
 import pink
 from pink import solve_ik
-from pink.limits import AccelerationLimit, ConfigurationLimit, VelocityLimit
+from pink.limits import AccelerationLimit, ConfigurationLimit, Limit, VelocityLimit
 from pink.tasks import FrameTask, PostureTask
 
 from .transform_utils import transform_to_pose
 from .urdf_presets import resolve_arm_kinematics
+from .joint_coupling_limit import SymmetricJointCouplingLimit
 
 PINK_FRAME_TASK_GAIN = 0.9
 PINK_ACCELERATION_FROM_URDF_VELOCITY_SCALE = 50.0
@@ -24,7 +25,11 @@ PINK_POSTURE_ACTIVE_JOINTS = (5, 6)
 PINK_POSTURE_CART_SPEED_OFF = 0.001
 PINK_POSTURE_CART_SPEED_ON = 0.003
 PINK_POSTURE_ROT_SPEED_WEIGHT = 0.05
-PINK_POSTURE_COST = 1e-2
+PINK_POSTURE_COST = 0.0
+PINK_CONFIGURATION_LIMIT_GAIN = 0.5
+PINK_BOUNDARY_HOLD_INSET = np.deg2rad(0.30)
+PINK_BOUNDARY_ENTER_DISTANCE = PINK_BOUNDARY_HOLD_INSET
+PINK_BOUNDARY_RELEASE_DISTANCE = np.deg2rad(0.20)
 
 
 class SafeAccelerationLimit(AccelerationLimit):
@@ -89,6 +94,35 @@ class PerJointConfigurationLimit(ConfigurationLimit):
         return G, h
 
 
+class CoupledJointConfigurationLimit(Limit):
+    """Linearized half-space constraint for a coupled pair of revolute joints."""
+
+    def __init__(
+        self,
+        model: pin.Model,
+        coupling: SymmetricJointCouplingLimit,
+        inset: float,
+        gain: float = PINK_CONFIGURATION_LIMIT_GAIN,
+    ) -> None:
+        self.model = model
+        self.coupling = coupling
+        self.inset = float(inset)
+        self.gain = float(gain)
+        if not (0.0 < self.gain <= 1.0):
+            raise ValueError("coupled configuration limit gain must be in (0, 1]")
+        if max(coupling.joint_indices) >= model.nv:
+            raise ValueError("coupled joint index is outside the Pink model")
+
+    def compute_qp_inequalities(self, configuration: pink.Configuration, dt: float):
+        del dt
+        H = self.coupling.halfspace_matrix
+        indices = list(self.coupling.joint_indices)
+        G = np.zeros((H.shape[0], self.model.nv), dtype=np.float64)
+        G[:, indices] = H
+        remaining = self.coupling.bounds(self.inset) - H @ configuration.q[indices]
+        return G, self.gain * remaining
+
+
 @dataclass
 class IKState:
     robot: RobotWrapper
@@ -107,6 +141,9 @@ class IKState:
     posture_motion_gate: float
     last_cart_motion_active: bool
     posture_ref_q: np.ndarray
+    joint_coupling_limit: SymmetricJointCouplingLimit | None
+    coupling_configuration_limit: CoupledJointConfigurationLimit | None
+    coupling_ik_inset: float
 
 
 def _qp_solver_name() -> str:
@@ -209,6 +246,9 @@ def create_solver_state(robot_type: str) -> IKState:
         posture_motion_gate=0.0,
         last_cart_motion_active=False,
         posture_ref_q=q_ref.copy(),
+        joint_coupling_limit=None,
+        coupling_configuration_limit=None,
+        coupling_ik_inset=0.0,
     )
 
 
@@ -224,7 +264,25 @@ def set_joint_position_limits(state: IKState, lower: np.ndarray, upper: np.ndarr
     state.robot.model.lowerPositionLimit = lower
     state.robot.model.upperPositionLimit = upper
     state.q_ref = 0.5 * (lower + upper)
+    state.posture_ref_q = state.q_ref.copy()
     _replace_configuration_limit(state)
+
+
+def set_joint_coupling_limit(
+    state: IKState,
+    coupling: SymmetricJointCouplingLimit,
+    ik_inset: float,
+) -> None:
+    if state.coupling_configuration_limit is not None:
+        state.limits.remove(state.coupling_configuration_limit)
+    state.joint_coupling_limit = coupling
+    state.coupling_ik_inset = float(ik_inset)
+    state.coupling_configuration_limit = CoupledJointConfigurationLimit(
+        state.robot.model,
+        coupling,
+        state.coupling_ik_inset,
+    )
+    state.limits.append(state.coupling_configuration_limit)
 
 
 def set_joint_velocity_limits(state: IKState, velocity_limits: np.ndarray):
@@ -368,13 +426,30 @@ def reset_configuration(state: IKState, q_now: np.ndarray):
     q_now = np.asarray(q_now, dtype=float)
     if q_now.shape != state.configuration.q.shape:
         raise ValueError("q_now shape mismatch with configuration.q.")
-    state.configuration = pink.Configuration(
-        state.robot.model, state.robot.data, q_now
+    # 录制程序可能在机械臂已经位于服务端硬保护线时重启，而 IK 工作限位
+    # 会比该保护线再内缩一小段。Pink 不接受限位外的初始配置，因此复位时
+    # 将内部状态投影到工作区；随后服务端插值会让实机平滑回到该位置。
+    q_reset = np.clip(
+        q_now,
+        state.robot.model.lowerPositionLimit,
+        state.robot.model.upperPositionLimit,
     )
+    if state.joint_coupling_limit is not None:
+        indices = list(state.joint_coupling_limit.joint_indices)
+        q_reset[indices] = state.joint_coupling_limit.project(
+            q_reset[indices], state.coupling_ik_inset
+        )
+    state.configuration = pink.Configuration(
+        state.robot.model, state.robot.data, q_reset
+    )
+    # Reset at the measured joint pose without applying a posture correction.
+    # Keep the long-term redundant-posture reference at the dynamic joint-limit
+    # midpoint so J6/J7 can gently move toward the center during active teleop.
+    state.posture_ref_q = state.q_ref.copy()
     state.posture_motion_gate = 0.0
     state.last_cart_motion_active = False
     set_posture_costs(state, np.zeros(state.robot.model.nv, dtype=np.float64))
-    set_posture_target(state, q_now)
+    set_posture_target(state, q_reset)
     _clear_acceleration_prev(state)
 
 
@@ -408,7 +483,7 @@ def _configure_pink_state(state: IKState, joint_num: int) -> None:
     set_posture_target(state, state.configuration.q)
     set_configuration_limit_gains(
         state,
-        np.array([1.0] * joint_num, dtype=np.float64),
+        np.full(joint_num, PINK_CONFIGURATION_LIMIT_GAIN, dtype=np.float64),
     )
 
 
@@ -421,6 +496,9 @@ class Pink7AxisIkSolver:
         *,
         joint_num: int = 7,
         trans_max_vel: float = 0.1,
+        joint_position_lower_limits: np.ndarray | None = None,
+        joint_position_upper_limits: np.ndarray | None = None,
+        joint_coupling_limit: dict | None = None,
         log_prefix: str = "[Pink7AxisIkSolver]",
     ) -> None:
         del trans_max_vel
@@ -429,15 +507,159 @@ class Pink7AxisIkSolver:
         self.joint_num = int(joint_num)
         self._log_prefix = log_prefix
         self._pending_reset = True
+        self._boundary_limit_latch = 0
+        self._boundary_limit_hold_q: np.ndarray | None = None
+        self._coupling_hold_margin: float | None = None
         self._state = create_solver_state(robot_type)
         _configure_pink_state(self._state, self.joint_num)
+        if (joint_position_lower_limits is None) != (joint_position_upper_limits is None):
+            raise ValueError("joint position lower/upper limits must be provided together")
+        if joint_position_lower_limits is not None:
+            lower = self._state.robot.model.lowerPositionLimit.copy()
+            upper = self._state.robot.model.upperPositionLimit.copy()
+            lower[: self.joint_num] = np.asarray(
+                joint_position_lower_limits, dtype=np.float64
+            ).reshape(self.joint_num)
+            upper[: self.joint_num] = np.asarray(
+                joint_position_upper_limits, dtype=np.float64
+            ).reshape(self.joint_num)
+            set_joint_position_limits(self._state, lower, upper)
+        if joint_coupling_limit is not None:
+            coupling = SymmetricJointCouplingLimit.from_dict(joint_coupling_limit)
+            set_joint_coupling_limit(
+                self._state,
+                coupling,
+                float(joint_coupling_limit["ik_inset"]),
+            )
 
     def request_reset(self) -> None:
         self._pending_reset = True
 
     def reset(self, q_current: np.ndarray) -> None:
         reset_configuration(self._state, q_current)
+        self._boundary_limit_latch = 0
+        self._boundary_limit_hold_q = None
+        self._coupling_hold_margin = None
         self._pending_reset = False
+
+    def _apply_joint_limit_hysteresis(
+        self,
+        q_solution: np.ndarray,
+        q_current: np.ndarray,
+        q_before_step: np.ndarray,
+    ) -> np.ndarray:
+        """At a scalar or coupled boundary, discard outward IK and hold all joints."""
+        if self.joint_num != 7:
+            return q_solution
+
+        if self._state.joint_coupling_limit is not None:
+            return self._apply_coupled_limit_hysteresis(
+                q_solution, q_current, q_before_step
+            )
+
+        joint_index = 6
+        lower = float(self._state.robot.model.lowerPositionLimit[joint_index])
+        upper = float(self._state.robot.model.upperPositionLimit[joint_index])
+        q_out = np.asarray(q_solution, dtype=np.float64).copy()
+        q_actual = float(np.asarray(q_current, dtype=np.float64)[joint_index])
+        q_safe = np.asarray(q_before_step, dtype=np.float64)[: self.joint_num].copy()
+
+        if self._boundary_limit_latch == 0:
+            if max(q_actual, float(q_out[joint_index])) >= (
+                upper - PINK_BOUNDARY_ENTER_DISTANCE
+            ):
+                self._boundary_limit_latch = 1
+                # 保存求解前、上一帧已经接受的完整安全命令。不能使用每帧实机
+                # 反馈作为保持值，否则编码器噪声会重新进入命令并形成细小振动。
+                self._boundary_limit_hold_q = q_safe
+                self._boundary_limit_hold_q[joint_index] = min(
+                    float(self._boundary_limit_hold_q[joint_index]),
+                    upper - PINK_BOUNDARY_HOLD_INSET,
+                )
+            elif min(q_actual, float(q_out[joint_index])) <= (
+                lower + PINK_BOUNDARY_ENTER_DISTANCE
+            ):
+                self._boundary_limit_latch = -1
+                self._boundary_limit_hold_q = q_safe
+                self._boundary_limit_hold_q[joint_index] = max(
+                    float(self._boundary_limit_hold_q[joint_index]),
+                    lower + PINK_BOUNDARY_HOLD_INSET,
+                )
+
+        if self._boundary_limit_latch > 0:
+            assert self._boundary_limit_hold_q is not None
+            hold = float(self._boundary_limit_hold_q[joint_index])
+            if q_out[joint_index] < hold - PINK_BOUNDARY_RELEASE_DISTANCE:
+                self._boundary_limit_latch = 0
+                self._boundary_limit_hold_q = None
+            else:
+                # 候选 IK 仍可用于判断是否已经明确向内，但本次候选的全部
+                # 关节变化都被丢弃，避免其他冗余轴补偿不可达的边界外目标。
+                q_out = self._boundary_limit_hold_q.copy()
+        elif self._boundary_limit_latch < 0:
+            assert self._boundary_limit_hold_q is not None
+            hold = float(self._boundary_limit_hold_q[joint_index])
+            if q_out[joint_index] > hold + PINK_BOUNDARY_RELEASE_DISTANCE:
+                self._boundary_limit_latch = 0
+                self._boundary_limit_hold_q = None
+            else:
+                q_out = self._boundary_limit_hold_q.copy()
+
+        if self._boundary_limit_latch != 0:
+            # 回滚刚才的候选积分，使求解器内部姿态、FK 写回位姿和发送给
+            # 实机的整组保持命令一致。下一帧仍从同一个安全状态试算候选解。
+            self._state.configuration.update(q_out)
+            _clear_acceleration_prev(self._state)
+        return q_out
+
+    def _apply_coupled_limit_hysteresis(
+        self,
+        q_solution: np.ndarray,
+        q_current: np.ndarray,
+        q_before_step: np.ndarray,
+    ) -> np.ndarray:
+        """Hold all joints while IK keeps pushing outward at any J6/J7 edge."""
+        coupling = self._state.joint_coupling_limit
+        assert coupling is not None
+        indices = list(coupling.joint_indices)
+        inset = self._state.coupling_ik_inset
+        q_out = np.asarray(q_solution, dtype=np.float64).copy()
+        q_actual = np.asarray(q_current, dtype=np.float64)[: self.joint_num]
+        q_safe = np.asarray(q_before_step, dtype=np.float64)[: self.joint_num].copy()
+
+        candidate_margin = coupling.margin(q_out[indices], inset)
+        actual_margin = coupling.margin(q_actual[indices], inset)
+        safe_margin = coupling.margin(q_safe[indices], inset)
+
+        if self._boundary_limit_latch == 0 and (
+            min(actual_margin, candidate_margin) <= PINK_BOUNDARY_ENTER_DISTANCE
+            and candidate_margin < safe_margin - 1e-10
+        ):
+            self._boundary_limit_latch = 1
+            # Keep the last accepted complete joint vector. Projecting only the
+            # coupled pair is a numerical fallback for startup exactly on an edge.
+            q_safe[indices] = coupling.project(
+                q_safe[indices], inset + PINK_BOUNDARY_HOLD_INSET
+            )
+            self._boundary_limit_hold_q = q_safe
+            self._coupling_hold_margin = coupling.margin(q_safe[indices], inset)
+
+        if self._boundary_limit_latch != 0:
+            assert self._boundary_limit_hold_q is not None
+            assert self._coupling_hold_margin is not None
+            if candidate_margin > (
+                self._coupling_hold_margin + PINK_BOUNDARY_RELEASE_DISTANCE
+            ):
+                self._boundary_limit_latch = 0
+                self._boundary_limit_hold_q = None
+                self._coupling_hold_margin = None
+            else:
+                q_out = self._boundary_limit_hold_q.copy()
+
+        if self._boundary_limit_latch != 0:
+            self._state.configuration.update(q_out)
+            _clear_acceleration_prev(self._state)
+        return q_out
 
     def solve(
         self,
@@ -466,10 +688,22 @@ class Pink7AxisIkSolver:
                 posture_active,
                 posture_cost_scale,
             )
+            q_before_step = self._state.configuration.q.copy()
             ik_out = step_and_get(self._state, float(dt))
-            q_solution = ik_out["q"].tolist()[: self.joint_num]
+            q_solution = self._apply_joint_limit_hysteresis(
+                np.asarray(ik_out["q"], dtype=np.float64)[: self.joint_num],
+                q_current,
+                q_before_step,
+            ).tolist()
             ok = bool(np.all(np.isfinite(q_solution)))
             return q_solution, ok
         except Exception as e:
             print(f"{self._log_prefix} step failed: {e}")
             return q_current.tolist(), False
+
+    def get_solved_pose(self) -> np.ndarray:
+        """返回最近一次 IK 积分后法兰在基坐标系中的位姿。"""
+        transform = self._state.configuration.get_transform_frame_to_world(
+            self._state.end_effector_task.frame
+        )
+        return transform_to_pose(transform.homogeneous)
